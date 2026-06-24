@@ -91,22 +91,47 @@ teammate can read the live doc and leave comments with **no install**.
   `ydoc.getMap('meta')`). Add `?label=General` to preview the unblocked share flow
   (or `?label=Confidential` to force the blocked state).
 
-### Make the link public
+### Make the link shareable (VS Code port forwarding)
 
-The HTTP page and the WebSocket share one port, so a single tunnel exposes both:
+The HTTP page and the WebSocket share one port, so forwarding **one** port (1234)
+exposes both. We use VS Code's built-in port forwarding (dev tunnels) — no extra
+install, work-PC friendly.
+
+**On the host's machine (whoever runs the server):**
+
+1. `npm run server` (listens on `:1234`).
+2. In VS Code, open the **Ports** panel (Ctrl+\` → "Ports" tab, or
+   *View → Command Palette → "Ports: Focus on Ports View"*).
+3. **Forward a Port** → enter `1234`.
+4. Right-click the row → **Port Visibility → Public** (required, or others hit a
+   login wall).
+5. Copy the forwarded address — it looks like
+   `https://abc123-1234.usw.devtunnels.ms`. Share that for the read link.
+
+**On each joiner's machine (bridge / editor):**
+
+Convert the forwarded URL from `https://` to `wss://`, point `ROOM_URL` at it, and
+start the bridge — no code change, no own server:
 
 ```powershell
-# with the server running on :1234
-npx ngrok http 1234
-```
-
-Use the `https://…/read` URL as the share link. For the editor and bridge, point
-`ROOM_URL` at the same tunnel (no code change):
-
-```powershell
-$env:ROOM_URL = "wss://YOUR-ID.ngrok-free.app"
+$env:ROOM_URL = "wss://abc123-1234.usw.devtunnels.ms"
 npm start
 ```
+
+Quick check before starting the bridge: open `https://abc123-1234.usw.devtunnels.ms/health`
+in a browser — it should show `ok`. (If it asks you to sign in, visibility isn't
+**Public** yet.)
+
+Notes: use **`wss://`** (not `ws://`) for a tunnel, and use the tunnel host as-is —
+the port is baked into the URL, so don't append `:1234`.
+
+### Where this is heading (one-click share)
+
+The goal is to wrap the steps above into a "Share" action: the host clicks share,
+and a joiner runs **one small script** that takes the shared URL, sets `ROOM_URL`,
+and starts the bridge against their own `spec.md` — establishing the live link with
+no manual setup. The pieces already support it (the bridge reads `ROOM_URL` from the
+environment); the script is just glue over `npm start`.
 
 ### Always-on (optional)
 
