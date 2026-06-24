@@ -7,6 +7,55 @@ and it's written back to the file. This is Person 2's lane of a 3-person
 collaborative-markdown project. It also includes the room **server** and a
 read-only **share page with comments** (Person 3's lane), described below.
 
+## How it all fits together
+
+Everyone connects to one **room** (`spec-room`) hosted by `server.js`. Each
+participant is just a client of that room; the **bridge** is the only client that
+also owns a real file on disk.
+
+```mermaid
+flowchart LR
+    CFG["config.js<br/>room URL · name · key"]
+    FILE["spec.md<br/>(file on disk)"]
+    BRIDGE["bridge.js<br/>the bridge"]
+    SERVER["server.js<br/>room: spec-room<br/>Yjs v13 relay + /read"]
+    EDITOR["test-client.html<br/>editable browser"]
+    VIEWER["teammate's browser<br/>read-only /read page"]
+
+    CFG -. imported .-> BRIDGE
+    FILE <-->|"chokidar watch / atomic write"| BRIDGE
+    BRIDGE <-->|"WebSocket · Yjs v13"| SERVER
+    EDITOR <-->|"WebSocket · Yjs v13"| SERVER
+    SERVER -->|"serves page over HTTP"| VIEWER
+    VIEWER <-->|"WebSocket · read-only"| SERVER
+```
+
+A single edit travels like this, in either direction:
+
+```mermaid
+sequenceDiagram
+    participant Disk as spec.md
+    participant Bridge as bridge.js
+    participant Room as server.js (room)
+    participant Browser as browser
+
+    Note over Disk,Browser: Edit on disk → everyone sees it
+    Disk->>Bridge: file changed (chokidar)
+    Bridge->>Room: push only the diff (WebSocket)
+    Room->>Browser: broadcast update
+    Browser-->>Browser: re-render live
+
+    Note over Disk,Browser: Type in browser → written back to disk
+    Browser->>Room: edit (WebSocket)
+    Room->>Bridge: broadcast update
+    Bridge->>Disk: atomic write (temp file + rename)
+```
+
+**Who built what:** the **bridge** (`bridge.js`, file ⇄ room, loop-safe) is
+Person 2's lane; the **server + read-only share page + comments** (`server.js`,
+`read.html`) is Person 3's lane; the live editor is Person 1's. The three lanes
+meet only at the shared contract in `config.js` (same room name + text key).
+
 ## Run it locally
 
 ```powershell
