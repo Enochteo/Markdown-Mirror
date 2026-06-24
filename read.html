@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shared doc (read-only)</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --code-bg: #f6f8fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 5;
+    }
+    header h1 { font-size: 0.95rem; font-weight: 600; margin: 0; }
+    header .room { color: var(--muted); font-weight: 400; }
+    #status {
+      margin-left: auto;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    #status::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #d1242f;
+    }
+    #status.connected::before { background: #1a7f37; }
+
+    main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
+
+    /* Rendered markdown */
+    #doc { line-height: 1.6; word-wrap: break-word; }
+    #doc:empty::after {
+      content: "Waiting for content…";
+      color: var(--muted);
+      font-style: italic;
+    }
+    #doc h1, #doc h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+    #doc h1 { font-size: 1.8rem; }
+    #doc h2 { font-size: 1.4rem; }
+    #doc h3 { font-size: 1.2rem; }
+    #doc code {
+      background: var(--code-bg);
+      padding: 0.2em 0.4em;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+    }
+    #doc pre {
+      background: var(--code-bg);
+      padding: 1rem;
+      border-radius: 6px;
+      overflow: auto;
+    }
+    #doc pre code { background: none; padding: 0; }
+    #doc blockquote {
+      margin: 0;
+      padding: 0 1em;
+      color: var(--muted);
+      border-left: 0.25em solid var(--border);
+    }
+    #doc table { border-collapse: collapse; }
+    #doc th, #doc td { border: 1px solid var(--border); padding: 0.4em 0.8em; }
+    #doc a { color: var(--accent); text-decoration: none; }
+    #doc a:hover { text-decoration: underline; }
+    #doc img { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Shared doc <span class="room" id="roomLabel"></span></h1>
+    <span id="status">connecting…</span>
+  </header>
+
+  <main>
+    <article id="doc"></article>
+  </main>
+
+  <script type="module">
+    import * as Y from 'https://esm.sh/yjs@13.6.31';
+    import { WebsocketProvider } from 'https://esm.sh/y-websocket@3.0.0?deps=yjs@13.6.31';
+    import { marked } from 'https://esm.sh/marked@12';
+    import DOMPurify from 'https://esm.sh/dompurify@3';
+
+    const TEXT_KEY = 'content';
+
+    // Room comes from ?room=, defaulting to the team's shared room.
+    const params = new URLSearchParams(location.search);
+    const ROOM_NAME = params.get('room') || 'spec-room';
+
+    // Derive the WebSocket URL from where this page is served, so it works the
+    // same locally and through an ngrok/cloud tunnel. Only fall back to the dev
+    // port when the file is opened directly off disk (file://).
+    const ROOM_URL = location.protocol === 'file:'
+      ? 'ws://localhost:1234'
+      : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`;
+
+    const ydoc = new Y.Doc();
+    const provider = new WebsocketProvider(ROOM_URL, ROOM_NAME, ydoc);
+    const content = ydoc.getText(TEXT_KEY);
+
+    const docEl = document.getElementById('doc');
+    const statusEl = document.getElementById('status');
+    document.getElementById('roomLabel').textContent = `· ${ROOM_NAME}`;
+
+    provider.on('status', ({ status }) => {
+      statusEl.textContent = status;
+      statusEl.className = status === 'connected' ? 'connected' : '';
+    });
+
+    // Render the markdown body as sanitized HTML. DOMPurify is required: the doc
+    // can contain anything a collaborator types, so raw innerHTML would be an XSS
+    // hole.
+    function render() {
+      const html = DOMPurify.sanitize(marked.parse(content.toString()));
+      docEl.innerHTML = html;
+    }
+
+    content.observe(render);
+    provider.on('sync', render);
+    render();
+  </script>
+</body>
+</html>
