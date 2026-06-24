@@ -3,8 +3,13 @@
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { WebSocket } from 'ws';
+import chokidar from 'chokidar';
+import { readFile } from 'node:fs/promises';
 
 import { ROOM_URL, ROOM_NAME, TEXT_KEY, FILE_PATH } from './config.js';
+
+// Tags room changes the bridge makes itself, so they aren't echoed back.
+const FILE_ORIGIN = 'bridge:file';
 
 const ydoc = new Y.Doc();
 
@@ -29,8 +34,47 @@ provider.on('connection-error', (err) =>
   console.log('[bridge] connection error:', err?.message ?? err),
 );
 
+// Apply only the changed range (common prefix/suffix) so we never overwrite the
+// whole text and stomp a concurrent edit from someone else in the room.
+function pushTextToRoom(newText) {
+  const oldText = content.toString();
+  if (oldText === newText) return;
+
+  const min = Math.min(oldText.length, newText.length);
+  let start = 0;
+  while (start < min && oldText[start] === newText[start]) start++;
+
+  let oldEnd = oldText.length;
+  let newEnd = newText.length;
+  while (
+    oldEnd > start &&
+    newEnd > start &&
+    oldText[oldEnd - 1] === newText[newEnd - 1]
+  ) {
+    oldEnd--;
+    newEnd--;
+  }
+
+  ydoc.transact(() => {
+    if (oldEnd > start) content.delete(start, oldEnd - start);
+    if (newEnd > start) content.insert(start, newText.slice(start, newEnd));
+  }, FILE_ORIGIN);
+}
+
+const watcher = chokidar.watch(FILE_PATH, { ignoreInitial: true });
+watcher.on('change', async () => {
+  try {
+    const text = await readFile(FILE_PATH, 'utf8');
+    pushTextToRoom(text);
+    console.log('[bridge] file -> room');
+  } catch (err) {
+    console.log('[bridge] read error:', err.message);
+  }
+});
+
 process.on('SIGINT', () => {
   console.log('\n[bridge] shutting down...');
+  watcher.close();
   provider.destroy();
   process.exit(0);
 });
