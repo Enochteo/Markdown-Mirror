@@ -1,0 +1,27 @@
+# Personal agent context — local only, do not commit
+AGENTS.md
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+build/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Bridge test scratch files
+*.tmp
+spec.md.tmp

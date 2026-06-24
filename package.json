@@ -1,0 +1,28 @@
+{
+  "name": "collaborative-md-bridge",
+  "version": "1.0.0",
+  "description": "The bridge: syncs a real spec.md file with a shared Yjs room, both ways.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node bridge.js",
+    "server": "y-websocket"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/t-krraheja_microsoft/collaborative-md-file.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/t-krraheja_microsoft/collaborative-md-file/issues"
+  },
+  "homepage": "https://github.com/t-krraheja_microsoft/collaborative-md-file#readme",
+  "type": "module",
+  "dependencies": {
+    "chokidar": "^5.0.0",
+    "ws": "^8.21.0",
+    "y-websocket": "^3.0.0",
+    "yjs": "^13.6.31"
+  }
+}
