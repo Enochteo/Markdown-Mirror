@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node bridge.js",
-    "server": "y-websocket"
+    "server": "y-websocket-server"
   },
   "repository": {
     "type": "git",
@@ -24,5 +24,8 @@
     "ws": "^8.21.0",
     "y-websocket": "^3.0.0",
     "yjs": "^13.6.31"
+  },
+  "devDependencies": {
+    "@y/websocket-server": "^0.1.5"
   }
 }
