@@ -4,7 +4,7 @@ import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { WebSocket } from 'ws';
 import chokidar from 'chokidar';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, rename } from 'node:fs/promises';
 
 import { ROOM_URL, ROOM_NAME, TEXT_KEY, FILE_PATH } from './config.js';
 
@@ -69,6 +69,24 @@ watcher.on('change', async () => {
     console.log('[bridge] file -> room');
   } catch (err) {
     console.log('[bridge] read error:', err.message);
+  }
+});
+
+// Write a temp file then rename, so editors never read a half-written file.
+async function writeRoomToFile(text) {
+  const tmp = `${FILE_PATH}.tmp`;
+  await writeFile(tmp, text, 'utf8');
+  await rename(tmp, FILE_PATH);
+}
+
+content.observe(async (event) => {
+  // Skip changes the bridge itself pushed from the file.
+  if (event.transaction.origin === FILE_ORIGIN) return;
+  try {
+    await writeRoomToFile(content.toString());
+    console.log('[bridge] room -> file');
+  } catch (err) {
+    console.log('[bridge] write error:', err.message);
   }
 });
 
