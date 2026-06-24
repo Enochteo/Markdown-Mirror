@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bridge test client</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 800px; }
+    h1 { font-size: 1.2rem; }
+    #status { font-size: 0.85rem; color: #666; margin-bottom: 0.5rem; }
+    #status.connected { color: #137333; }
+    textarea {
+      width: 100%; height: 60vh; box-sizing: border-box; padding: 0.75rem;
+      font-family: ui-monospace, monospace; font-size: 14px; line-height: 1.4;
+    }
+    p.hint { color: #666; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Bridge test client &mdash; room <code>spec-room</code></h1>
+  <div id="status">connecting&hellip;</div>
+  <textarea id="editor" spellcheck="false" placeholder="Type here. This is the same shared doc the bridge mirrors to spec.md."></textarea>
+  <p class="hint">
+    Type here &rarr; it appears in <code>spec.md</code>. Edit <code>spec.md</code> on disk &rarr; it appears here.
+    This page is a stand-in for Person 1's editor; to the room it's just another client.
+  </p>
+
+  <script type="module">
+    import * as Y from 'https://esm.sh/yjs@13.6.31';
+    import { WebsocketProvider } from 'https://esm.sh/y-websocket@3.0.0?deps=yjs@13.6.31';
+
+    const ROOM_URL = 'ws://localhost:1234';
+    const ROOM_NAME = 'spec-room';
+    const TEXT_KEY = 'content';
+
+    const ydoc = new Y.Doc();
+    const provider = new WebsocketProvider(ROOM_URL, ROOM_NAME, ydoc);
+    const ytext = ydoc.getText(TEXT_KEY);
+    const editor = document.getElementById('editor');
+    const status = document.getElementById('status');
+
+    provider.on('status', ({ status: s }) => {
+      status.textContent = s;
+      status.className = s === 'connected' ? 'connected' : '';
+    });
+
+    // room -> textarea
+    function renderFromRoom() {
+      const text = ytext.toString();
+      if (editor.value === text) return;
+      const pos = editor.selectionStart;
+      editor.value = text;
+      editor.selectionStart = editor.selectionEnd = Math.min(pos, text.length);
+    }
+    ytext.observe(renderFromRoom);
+    renderFromRoom();
+
+    // textarea -> room (apply only the changed range, like the bridge does)
+    editor.addEventListener('input', () => {
+      const newText = editor.value;
+      const oldText = ytext.toString();
+      if (oldText === newText) return;
+
+      const min = Math.min(oldText.length, newText.length);
+      let start = 0;
+      while (start < min && oldText[start] === newText[start]) start++;
+      let oldEnd = oldText.length;
+      let newEnd = newText.length;
+      while (oldEnd > start && newEnd > start && oldText[oldEnd - 1] === newText[newEnd - 1]) {
+        oldEnd--;
+        newEnd--;
+      }
+      ydoc.transact(() => {
+        if (oldEnd > start) ytext.delete(start, oldEnd - start);
+        if (newEnd > start) ytext.insert(start, newText.slice(start, newEnd));
+      });
+    });
+  </script>
+</body>
+</html>
