@@ -34,8 +34,17 @@
     }
     header h1 { font-size: 0.95rem; font-weight: 600; margin: 0; }
     header .room { color: var(--muted); font-weight: 400; }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+    #shareBtn {
+      font-size: 0.82rem;
+      padding: 0.3rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    #shareBtn:hover { background: var(--code-bg); }
     #status {
-      margin-left: auto;
       font-size: 0.8rem;
       color: var(--muted);
       display: inline-flex;
@@ -49,6 +58,32 @@
       background: #d1242f;
     }
     #status.connected::before { background: #1a7f37; }
+
+    .label-banner {
+      flex: 0 0 auto;
+      padding: 0.4rem 1.25rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .label-banner.confidential {
+      background: #fff1f0;
+      color: #a40e26;
+      border-bottom: 1px solid #ffccc7;
+    }
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2328;
+      color: #fff;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      z-index: 10;
+      max-width: 90vw;
+    }
 
     /* Layout: scrollable document on the left, comments sidebar on the right */
     .layout { flex: 1 1 auto; display: flex; min-height: 0; }
@@ -142,8 +177,12 @@
 <body>
   <header>
     <h1>Shared doc <span class="room" id="roomLabel"></span></h1>
-    <span id="status">connecting…</span>
+    <div class="header-right">
+      <button id="shareBtn" type="button">Share</button>
+      <span id="status">connecting…</span>
+    </div>
   </header>
+  <div id="labelBanner" class="label-banner" hidden></div>
 
   <div class="layout">
     <div class="doc-scroll">
@@ -279,6 +318,52 @@
     composerText.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') addComment();
     });
+
+    // ---- Mock sensitivity label + share-block (UI-only demo) --------------
+    // Real Microsoft Information Protection / Entra auth is out of scope. The
+    // label lives in a synced Y.Map so the whole room agrees on it, and defaults
+    // to Confidential for the demo. A Confidential label blocks link sharing.
+    const meta = ydoc.getMap('meta');
+    const labelBanner = document.getElementById('labelBanner');
+    const shareBtn = document.getElementById('shareBtn');
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+    }
+
+    function currentLabel() { return meta.get('label') || 'Confidential'; }
+    function isConfidential() { return currentLabel().toLowerCase() === 'confidential'; }
+
+    function renderLabel() {
+      const confidential = isConfidential();
+      labelBanner.hidden = !confidential;
+      labelBanner.className = 'label-banner' + (confidential ? ' confidential' : '');
+      labelBanner.textContent = confidential
+        ? `${currentLabel()} — Microsoft Internal Only`
+        : '';
+    }
+    meta.observe(renderLabel);
+    renderLabel();
+
+    shareBtn.addEventListener('click', async () => {
+      if (isConfidential()) {
+        showToast('Sharing blocked: this document is labeled Confidential.');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(location.href);
+        showToast('Read link copied to clipboard.');
+      } catch {
+        showToast(location.href);
+      }
+    });
   </script>
+
+  <div id="toast" class="toast" hidden></div>
 </body>
 </html>
