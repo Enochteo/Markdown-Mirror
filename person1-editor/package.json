@@ -1,0 +1,31 @@
+{
+  "name": "collab-markdown-editor",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Person 1 browser editor for the Collaborative Markdown Workspace (Yjs + y-websocket + CodeMirror 6 + marked).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "dev:ws": "node server/dev-websocket-server.mjs"
+  },
+  "dependencies": {
+    "@codemirror/lang-markdown": "^6.2.5",
+    "@codemirror/state": "^6.4.1",
+    "@codemirror/view": "^6.26.3",
+    "codemirror": "^6.0.1",
+    "marked": "^12.0.2",
+    "y-codemirror.next": "^0.3.5",
+    "y-websocket": "^2.0.4",
+    "yjs": "^13.6.18"
+  },
+  "devDependencies": {
+    "lib0": "^0.2.94",
+    "typescript": "^5.4.5",
+    "vite": "^6.0.0",
+    "ws": "^8.17.0",
+    "y-protocols": "^1.0.6"
+  }
+}
