@@ -39,7 +39,8 @@ teammate can read the live doc and leave comments with **no install**.
   so they never touch `spec.md`.
 - **Sensitivity label (mock):** a "Confidential" banner; the Share button is
   blocked while the doc is labeled Confidential. UI-only demo (the label lives in
-  `ydoc.getMap('meta')`).
+  `ydoc.getMap('meta')`). Add `?label=General` to preview the unblocked share flow
+  (or `?label=Confidential` to force the blocked state).
 
 ### Make the link public
 

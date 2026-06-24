@@ -336,7 +336,10 @@
       toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
     }
 
-    function currentLabel() { return meta.get('label') || 'Confidential'; }
+    // ?label=General (or any non-Confidential value) overrides the synced label so
+    // the demo can show the working share flow; ?label=Confidential forces blocked.
+    const LABEL_OVERRIDE = params.get('label');
+    function currentLabel() { return LABEL_OVERRIDE || meta.get('label') || 'Confidential'; }
     function isConfidential() { return currentLabel().toLowerCase() === 'confidential'; }
 
     function renderLabel() {
@@ -350,17 +353,16 @@
     meta.observe(renderLabel);
     renderLabel();
 
-    shareBtn.addEventListener('click', async () => {
+    shareBtn.addEventListener('click', () => {
       if (isConfidential()) {
         showToast('Sharing blocked: this document is labeled Confidential.');
         return;
       }
-      try {
-        await navigator.clipboard.writeText(location.href);
-        showToast('Read link copied to clipboard.');
-      } catch {
-        showToast(location.href);
-      }
+      // Fire-and-forget the clipboard write (it can hang when the page isn't
+      // focused) and always surface the link, so Share is never a silent no-op.
+      const link = location.href;
+      try { navigator.clipboard?.writeText(link); } catch {}
+      showToast(`Read link copied: ${link}`);
     });
   </script>
 
