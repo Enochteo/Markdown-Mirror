@@ -61,19 +61,28 @@ function pushTextToRoom(newText) {
   }, FILE_ORIGIN);
 }
 
+// Remember the bridge's own last write so the watcher can ignore the echo it triggers.
+let lastWrittenText = null;
+let debounceTimer = null;
+
 const watcher = chokidar.watch(FILE_PATH, { ignoreInitial: true });
-watcher.on('change', async () => {
-  try {
-    const text = await readFile(FILE_PATH, 'utf8');
-    pushTextToRoom(text);
-    console.log('[bridge] file -> room');
-  } catch (err) {
-    console.log('[bridge] read error:', err.message);
-  }
+watcher.on('change', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(async () => {
+    try {
+      const text = await readFile(FILE_PATH, 'utf8');
+      if (text === lastWrittenText) return;
+      pushTextToRoom(text);
+      console.log('[bridge] file -> room');
+    } catch (err) {
+      console.log('[bridge] read error:', err.message);
+    }
+  }, 100);
 });
 
 // Write a temp file then rename, so editors never read a half-written file.
 async function writeRoomToFile(text) {
+  lastWrittenText = text;
   const tmp = `${FILE_PATH}.tmp`;
   await writeFile(tmp, text, 'utf8');
   await rename(tmp, FILE_PATH);
