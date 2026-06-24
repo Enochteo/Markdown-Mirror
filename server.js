@@ -149,6 +149,11 @@ const server = http.createServer(async (req, res) => {
     res.end('ok');
     return;
   }
+  if (route === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   if (await serveStatic(route, res)) return;
 
   res.writeHead(404, { 'Content-Type': 'text/plain' });

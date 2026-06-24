@@ -23,20 +23,20 @@ release. **yjs v14 exists but is a pre-release (beta)** — newer number, not th
 recommended version. Don't "upgrade" to v14 expecting it to be better; it isn't
 ready, and it's wire-incompatible with v13 (see below).
 
-## `dev-server.js` — our local test room (temporary)
+## `server.js` — the room server
 
-A small Yjs room server we run locally (`npm run server`) so the bridge can be
-built and tested solo, without waiting on Person 3.
+The Yjs room server everyone connects to (`npm run server`). It holds each room's
+shared doc and relays edits to all clients, and on the **same port** serves the
+read-only share page at `/read` — so a single tunnel exposes both.
 
-- It does the **same core job** as Person 3's server: hold the shared doc in a
-  room and relay edits to all connected clients.
-- It is **bare-bones and local-only** — no public URL, no share links, no
-  comments, no persistence. Person 3 owns the real production server.
-- It is **throwaway**: when Person 3's server is ready, point `ROOM_URL` at it and
-  delete this file. The bridge code does not change.
 - It is **not invented tech** — it's the standard y-websocket reference server
   pattern, built from yjs's own official libraries (`y-protocols`, `lib0`, `ws`),
   pinned to stable **yjs v13** so it speaks the same language as the clients.
+- Rooms are **in-memory**: the real source of truth is each person's `spec.md`, so
+  no persistence is needed for the demo.
+- It replaced the earlier throwaway `dev-server.js` (same relay; `server.js` adds
+  the share page + health check). Point `ROOM_URL` at a tunnel/cloud URL to go
+  remote — the bridge and editor code don't change.
 
 ### Why we don't use `@y/websocket-server`
 

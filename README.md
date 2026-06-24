@@ -4,14 +4,15 @@ The **bridge**: a small Node script that keeps a real `spec.md` file on disk in
 sync with a shared Yjs room, **both ways** — edit the file (Obsidian, VS Code, an
 AI agent) and it shows up for everyone in the room; edit in the room (a browser)
 and it's written back to the file. This is Person 2's lane of a 3-person
-collaborative-markdown project.
+collaborative-markdown project. It also includes the room **server** and a
+read-only **share page with comments** (Person 3's lane), described below.
 
 ## Run it locally
 
 ```powershell
 npm install
 
-# terminal 1 - local room server (yjs v13, for dev/testing)
+# terminal 1 - the room server (yjs v13 relay + share page at /read)
 npm run server
 
 # terminal 2 - the bridge (watches spec.md, syncs both ways)
@@ -25,12 +26,52 @@ Then either:
 - **Check it automatically:** in a third terminal, run `npm run smoke` — it
   verifies both sync directions and restores `spec.md`.
 
+## Share it — server, read-only link, comments
+
+`npm run server` runs the room relay **and** serves a clean read-only view, so a
+teammate can read the live doc and leave comments with **no install**.
+
+- **Read/comment link:** open `http://localhost:1234/read`. It renders the live
+  markdown (read-only, sanitized) with a comments sidebar. Add `?room=NAME` to
+  view a different room (default `spec-room`).
+- **Health check:** `http://localhost:1234/health` returns `ok` (for cloud probes).
+- **Comments** live in `ydoc.getArray('comments')` — separate from the markdown,
+  so they never touch `spec.md`.
+- **Sensitivity label (mock):** a "Confidential" banner; the Share button is
+  blocked while the doc is labeled Confidential. UI-only demo (the label lives in
+  `ydoc.getMap('meta')`).
+
+### Make the link public
+
+The HTTP page and the WebSocket share one port, so a single tunnel exposes both:
+
+```powershell
+# with the server running on :1234
+npx ngrok http 1234
+```
+
+Use the `https://…/read` URL as the share link. For the editor and bridge, point
+`ROOM_URL` at the same tunnel (no code change):
+
+```powershell
+$env:ROOM_URL = "wss://YOUR-ID.ngrok-free.app"
+npm start
+```
+
+### Always-on (optional)
+
+Deploy `node server.js` to a free host (Render / Railway / Fly) for a permanent
+URL. The server reads `PORT` from the environment, so no config is needed; rooms
+are in-memory (the real source of truth is each person's `spec.md`).
+
 ## Files
 
+- `server.js` — the room server: yjs v13 relay + read-only share page at `/read`,
+  on one port.
+- `read.html` — the read-only share page (live render, comments, mock label).
 - `bridge.js` — the bridge (file ⇄ room, loop-safe).
 - `config.js` — shared settings (room URL/name, text key, file path). Swap
   `ROOM_URL` to point at the production server.
-- `dev-server.js` — local test room (throwaway; Person 3 builds the real server).
 - `test-client.html` — browser stand-in for the editor.
 - `smoke-test.mjs` — automated round-trip check.
 - `DECISIONS.md` — why things are the way they are (read before changing sync/server).
