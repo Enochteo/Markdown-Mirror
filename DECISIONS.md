@@ -70,9 +70,11 @@ major mismatch (v13 vs v14), not a `y-websocket` major mismatch.
 
 The browser editor (`person1-editor/`) auto-resolves which room server to dial: when it's opened on a forwarded or LAN address, it swaps the editor port (`5173`) for the room port (`1234`) on the same host and connects there. So forwarding both ports and sending your `5173` link lets a teammate open the full editor on another machine with no setup; their editor connects back to your room. A `?server=<url>` query param overrides this for any topology. This is a client-side connection choice only: the server, bridge, and contract are unchanged.
 
-## The editor is one document, two screens (home + editor)
+## The editor: one file-backed doc, plus optional Workspace documents
 
-The browser app (`person1-editor/`) is a single-document UI: a **home** screen (the live `spec.md`, presence, activity, and an in-app guide to collaborating) and the **editor** screen (source + live preview). There is no left rail and no multi-document concept: with one shared file, section navigation and a document list add nothing, so the chrome is just a top bar (brand/home, presence, Live pill, Help, Theme, Share). The three ways to collaborate (edit in the browser, read-only `/read`, sync to disk) live once in `src/app/collaborate.ts` so the home explainer and the Share dialog can't drift. The `/read` page stays a separate sanitized surface (not part of this app).
+The browser app (`person1-editor/`) has two screens: a **home** screen (the live `spec.md`, presence, activity, and an in-app guide to collaborating) and the **editor** screen (source + live preview). There is no left rail; the chrome is just a top bar (brand/home, presence, Live pill, Help, Theme, Share). The three ways to collaborate (edit in the browser, read-only `/read`, sync to disk) live once in `src/app/collaborate.ts` so the home explainer and the Share dialog can't drift. The `/read` page stays a separate sanitized surface (not part of this app).
+
+The product's focus is the **hero document `spec.md`**: the one file-backed room (`spec-room`) the bridge keeps in lockstep with disk. The home screen also has a separate, additive **Workspace documents** part for spinning up extra collaborative docs. Each is a real, separate CRDT room opened via `?room=<name>`, discoverable to teammates through a shared registry room (`spec-workspace-registry`, the `REGISTRY_ROOM_NAME` constant in `person1-editor/src/config.ts`). These extras are **browser/room-only, not file-backed**: the bridge, disk sync, and `/read` only ever touch `spec.md`, and the registry room holds metadata only (never a document's markdown body).
 
 ## Presence counts real people, not the bridge
 
