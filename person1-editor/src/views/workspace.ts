@@ -14,7 +14,6 @@ import {
   currentDocument,
   currentDocStats,
   currentOutline,
-  type DocMeta,
 } from "../app/documents";
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
@@ -22,7 +21,7 @@ import { navigate } from "../app/router";
 import { buildTopbar, breadcrumbEl } from "../ui/chrome";
 import { el, avatarEl } from "../ui/widgets";
 
-type SidebarTab = "files" | "outline" | "people" | "activity";
+type SidebarTab = "outline" | "people" | "activity";
 const COACH_KEY = "collab.coach.editor.v1";
 
 export function renderWorkspace(root: HTMLElement): () => void {
@@ -45,13 +44,12 @@ export function renderWorkspace(root: HTMLElement): () => void {
   const sidebarBody = el("div", "sidebar-body");
 
   const tabDefs: Array<{ key: SidebarTab; ic: string; tip: string }> = [
-    { key: "files", ic: "folder", tip: "Documents" },
     { key: "outline", ic: "hash", tip: "Outline" },
     { key: "people", ic: "people", tip: "Collaborators" },
     { key: "activity", ic: "activity", tip: "Activity" },
   ];
 
-  let activeTab: SidebarTab = "files";
+  let activeTab: SidebarTab = "outline";
   let tabCleanups: Array<() => void> = [];
 
   const clearTab = () => {
@@ -65,8 +63,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
     tabs.querySelectorAll(".sidebar-tab").forEach((n) => n.classList.remove("active"));
     tabs.querySelector(`[data-tab="${tab}"]`)?.classList.add("active");
     clearTab();
-    if (tab === "files") mountFiles(sidebarBody, doc);
-    else if (tab === "outline") tabCleanups.push(mountOutline(sidebarBody, () => view));
+    if (tab === "outline") tabCleanups.push(mountOutline(sidebarBody, () => view));
     else if (tab === "people") tabCleanups.push(mountPeople(sidebarBody));
     else tabCleanups.push(mountActivity(sidebarBody));
   };
@@ -85,16 +82,21 @@ export function renderWorkspace(root: HTMLElement): () => void {
   const editorMain = el("div", "editor-main");
 
   const toolbar = el("div", "editor-toolbar");
-  const fileTag = doc.fileBacked
+  const backBtn = el("button", "btn btn-ghost btn-back");
+  backBtn.innerHTML = `${icon("home", 15)} Home`;
+  backBtn.title = "Back to home";
+  backBtn.addEventListener("click", () => navigate("dashboard"));
+  const fileTag = el("span", "");
+  fileTag.innerHTML = doc.fileBacked
     ? `<span class="badge-file">${icon("disk", 12)} synced to disk</span>`
     : `<span class="chip">${icon("globe", 12)} live room</span>`;
-  toolbar.innerHTML = `
-    <span class="seg" style="font-weight:600;color:var(--text)">${doc.emoji} ${escapeHtml(
-    doc.title
-  )}</span>
-    ${fileTag}
-    <span class="seg" id="tb-stats" style="margin-left:auto"></span>
-  `;
+  const titleSeg = el("span", "seg");
+  titleSeg.style.cssText = "font-weight:600;color:var(--text)";
+  titleSeg.textContent = `${doc.emoji} ${doc.title}`;
+  const stats = el("span", "seg");
+  stats.id = "tb-stats";
+  stats.style.marginLeft = "auto";
+  toolbar.append(backBtn, titleSeg, fileTag, stats);
 
   const split = el("div", "editor-split");
   const leftPane = el("section", "pane2");
@@ -139,7 +141,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
   yText.observe(onTextChange);
   cleanups.push(() => yText.unobserve(onTextChange));
 
-  mountTab("files");
+  mountTab("outline");
 
   // --- First-run coach-marks ----------------------------------------------
   if (!localStorage.getItem(COACH_KEY)) {
@@ -177,22 +179,6 @@ export function renderWorkspace(root: HTMLElement): () => void {
 }
 
 // --- Sidebar tab renderers ---------------------------------------------------
-
-function mountFiles(container: HTMLElement, current: DocMeta): void {
-  container.appendChild(el("div", "sidebar-head", "Document"));
-  const item = el("button", "doc-item active");
-  item.innerHTML = `<span class="di-emoji">${current.emoji}</span><span>${escapeHtml(
-    current.title
-  )}</span>`;
-  container.appendChild(item);
-
-  const back = el("button", "doc-item");
-  back.style.marginTop = "10px";
-  back.style.color = "var(--accent)";
-  back.innerHTML = `${icon("home", 16)}<span>Back to dashboard</span>`;
-  back.addEventListener("click", () => navigate("dashboard"));
-  container.appendChild(back);
-}
 
 function mountOutline(container: HTMLElement, getView: () => EditorView): () => void {
   container.appendChild(el("div", "sidebar-head", "Outline"));
