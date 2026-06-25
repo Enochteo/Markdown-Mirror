@@ -1,10 +1,11 @@
-// Share + Help dialogs. The share dialog surfaces the REAL read-only link served
-// by the room server at /read, the exact command a teammate runs to join, and a
-// guided "edit together in the browser" flow that walks the host through VS Code
-// port forwarding so a teammate can open the full UI on another computer.
+// Share + Help dialogs. The Share dialog renders the three real collaboration
+// modes (defined once in app/collaborate.ts) so the home explainer and this
+// dialog never drift: edit in the browser, send a read-only view, or sync to
+// disk. It also builds the exact links to send for the first two modes.
 
 import { ROOM_URL, ROOM_NAME, DEFAULT_ROOM_NAME } from "../config";
 import { icon } from "../app/icons";
+import { COLLAB_MODES, type CollabMode } from "../app/collaborate";
 import { el, openModal, toast } from "./widgets";
 
 function httpBase(): string {
@@ -12,32 +13,37 @@ function httpBase(): string {
   return ROOM_URL.replace(/^ws/, "http").replace(/\/$/, "");
 }
 
-function readLink(): string {
-  const base = httpBase();
-  const suffix = ROOM_NAME === DEFAULT_ROOM_NAME ? "" : `?room=${ROOM_NAME}`;
-  return `${base}/read${suffix}`;
-}
-
 // True when the page is open on this machine (localhost), so the host still needs
-// to forward ports before the link is shareable.
+// to forward ports before any link is shareable.
 function isLocalPage(): boolean {
   if (typeof window === "undefined") return true;
   const h = window.location.hostname;
   return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
 }
 
-// Build the link a teammate opens to edit in their browser. When the page is
-// already on a forwarded/LAN address we can hand back the exact URL; on localhost
-// we show a placeholder the host replaces with their forwarded 5173 link.
+function roomSuffix(): string {
+  return ROOM_NAME === DEFAULT_ROOM_NAME ? "" : `?room=${ROOM_NAME}`;
+}
+
+// The read-only link. On localhost we can't know the forwarded host, so we show a
+// placeholder the host replaces with their forwarded 1234 link.
+function readLink(): string {
+  if (!isLocalPage()) return `${httpBase()}/read${roomSuffix()}`;
+  return `https://<your-forwarded-1234-link>/read${roomSuffix()}`;
+}
+
+// The link a teammate opens to edit in their browser. When already on a forwarded
+// or LAN address we can hand back the exact URL; on localhost we show a
+// placeholder the host replaces with their forwarded 5173 link.
 function teammateEditorLink(forwarded?: string): string {
-  const room = ROOM_NAME === DEFAULT_ROOM_NAME ? "" : `?room=${ROOM_NAME}`;
+  const suffix = roomSuffix();
   const base =
     forwarded && forwarded.trim()
       ? forwarded.trim().replace(/\/+$/, "")
       : !isLocalPage()
       ? window.location.origin
       : "https://<your-forwarded-5173-link>";
-  return `${base}/${room}`;
+  return `${base}/${suffix}`;
 }
 
 function copyRow(label: string, value: string): HTMLElement {
@@ -52,7 +58,7 @@ function copyRow(label: string, value: string): HTMLElement {
   btn.innerHTML = `${icon("copy", 16)} Copy`;
   btn.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(value);
+      await navigator.clipboard.writeText(code.textContent ?? value);
       toast(`${label} copied`);
     } catch {
       toast("Copy failed — select and copy manually", "x");
@@ -63,87 +69,68 @@ function copyRow(label: string, value: string): HTMLElement {
   return row;
 }
 
-// A numbered step with a title and rich body.
-function step(n: number, title: string, body: string): HTMLElement {
-  const wrap = el("div", "");
-  wrap.style.cssText = "display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;";
-  const num = el("div", "");
-  num.textContent = String(n);
-  num.style.cssText =
-    "flex:none;width:24px;height:24px;border-radius:7px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:12.5px;margin-top:1px;";
-  const txt = el("div", "");
-  txt.innerHTML = `<b style="font-size:13.5px">${title}</b><div style="margin-top:2px;color:var(--muted);font-size:13px;line-height:1.5">${body}</div>`;
-  wrap.append(num, txt);
-  return wrap;
+// Render one collaboration mode as a collapsible section: header (icon + title +
+// summary), numbered steps, and any link-building extras for that mode.
+function modeSection(mode: CollabMode, open: boolean): HTMLElement {
+  const sec = el("details", "collab-section");
+  if (open) sec.setAttribute("open", "");
+
+  const sum = el("summary", "collab-summary");
+  sum.innerHTML = `
+    <span class="cm-ic">${icon(mode.icon, 18)}</span>
+    <span class="cm-text">
+      <span class="cm-title">${mode.title}</span>
+      <span class="cm-sub">${mode.summary}</span>
+    </span>
+    <span class="cm-chev">${icon("chevron", 16)}</span>
+  `;
+  sec.appendChild(sum);
+
+  const body = el("div", "collab-body");
+  const ol = el("ol", "collab-steps");
+  mode.steps.forEach((s) => {
+    const li = el("li");
+    li.innerHTML = s;
+    ol.appendChild(li);
+  });
+  body.appendChild(ol);
+
+  if (mode.id === "edit-browser") {
+    const input = el("input", "text-input") as HTMLInputElement;
+    input.placeholder = "Paste your forwarded 5173 link";
+    input.style.margin = "4px 0 10px";
+    body.appendChild(input);
+    const linkRow = copyRow("Send this link", teammateEditorLink());
+    body.appendChild(linkRow);
+    const linkCode = linkRow.querySelector("code")!;
+    input.addEventListener("input", () => {
+      linkCode.textContent = teammateEditorLink(input.value);
+    });
+  } else if (mode.id === "read-only") {
+    body.appendChild(copyRow("Read-only link", readLink()));
+  }
+
+  sec.appendChild(body);
+  return sec;
 }
 
-export function openShareDialog(): void {
+export function openShareDialog(focus?: CollabMode["id"]): void {
+  const focusId = typeof focus === "string" ? focus : undefined;
+
   const content = el("div");
   content.innerHTML = `
-    <h3>Share this document</h3>
-    <p class="modal-sub">spec.md is one live document. Pick how a teammate joins it.</p>
+    <h3>Collaborate on spec.md</h3>
+    <p class="modal-sub">Everything is private on your machine until you forward a
+    port in VS Code. Pick how someone else joins.</p>
   `;
 
-  // --- Option A: edit together in the browser (the headline flow) ----------
-  const aHead = el("div", "");
-  aHead.style.cssText =
-    "display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin:6px 0 12px;";
-  aHead.innerHTML = `${icon("globe", 17)}<span>Edit together in the browser</span>
-    <span class="pill" style="margin-left:auto">Recommended</span>`;
-  content.appendChild(aHead);
-
-  content.appendChild(
-    step(
-      1,
-      "Forward your ports",
-      'Open the <b>Ports</b> panel (Ctrl + \`, then the Ports tab). Forward <b>1234</b> and <b>5173</b>, then right-click each → <b>Port Visibility → Public</b>.'
-    )
-  );
-  content.appendChild(
-    step(
-      2,
-      "Paste your forwarded 5173 link",
-      "Copy it from the Ports row and paste below to build the link you send."
-    )
-  );
-
-  const input = el("input", "text-input") as HTMLInputElement;
-  input.placeholder = "https://<id>-5173.<region>.devtunnels.ms";
-  input.style.marginBottom = "10px";
-  content.appendChild(input);
-
-  const linkRow = copyRow("Send this link", teammateEditorLink());
-  content.appendChild(linkRow);
-  const linkCode = linkRow.querySelector("code")!;
-  input.addEventListener("input", () => {
-    linkCode.textContent = teammateEditorLink(input.value);
+  const wrap = el("div", "collab-list");
+  // Editable-first; if a mode was requested, open just that one, else open the first.
+  COLLAB_MODES.forEach((m, i) => {
+    const open = focusId ? m.id === focusId : i === 0;
+    wrap.appendChild(modeSection(m, open));
   });
-
-  const note = el("div", "");
-  note.style.cssText =
-    "color:var(--muted);font-size:12.5px;line-height:1.5;margin:6px 0 18px;";
-  note.textContent =
-    "Their editor auto-connects back to your room. Keep this window running.";
-  content.appendChild(note);
-
-  // --- Divider --------------------------------------------------------------
-  const div = el("div", "");
-  div.style.cssText =
-    "border-top:1px solid var(--border);margin:4px 0 16px;padding-top:16px;font-weight:700;font-size:13px;color:var(--muted);";
-  div.textContent = "Other ways to share";
-  content.appendChild(div);
-
-  // --- Option B: read-only link --------------------------------------------
-  content.appendChild(copyRow("Read-only link (view, no setup)", readLink()));
-
-  // --- Option C: edit as a local file --------------------------------------
-  content.appendChild(copyRow("Edit as a local file", "npm start  →  join"));
-  const cNote = el("div", "");
-  cNote.style.cssText =
-    "color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:4px;";
-  cNote.innerHTML =
-    "Mirrors spec.md to a live <b>.md</b> on their machine for Obsidian, VS Code, or an AI agent. They paste your forwarded <b>1234</b> link when asked for the host URL.";
-  content.appendChild(cNote);
+  content.appendChild(wrap);
 
   const actions = el("div", "modal-actions");
   const done = el("button", "btn btn-primary", "Done");

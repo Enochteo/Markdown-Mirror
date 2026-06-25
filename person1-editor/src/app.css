@@ -513,6 +513,144 @@ button {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.btn-hero {
+  margin-top: 20px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--accent);
+  border: none;
+  font-weight: 700;
+  padding: 11px 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.btn-hero:hover {
+  background: #fff;
+  border: none;
+  filter: none;
+}
+
+/* Home: "Get others collaborating" explainer + the shared mode accordion */
+.collab-intro {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 4px 0 14px;
+}
+.collab-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.collab-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.08s ease;
+}
+.collab-mode:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.collab-mode:active {
+  transform: translateY(1px);
+}
+.cm-ic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.cm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.cm-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.cm-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.cm-go {
+  flex: none;
+  color: var(--faint);
+}
+.collab-mode:hover .cm-go {
+  color: var(--accent);
+}
+
+/* Share dialog: the same modes as a collapsible accordion */
+.collab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+.collab-section {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+.collab-section[open] {
+  border-color: var(--accent);
+}
+.collab-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.collab-summary::-webkit-details-marker {
+  display: none;
+}
+.collab-summary .cm-chev {
+  flex: none;
+  color: var(--faint);
+  transition: transform 0.15s ease;
+}
+.collab-section[open] .cm-chev {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.collab-body {
+  padding: 2px 16px 16px 16px;
+}
+.collab-steps {
+  margin: 0 0 4px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.collab-steps li {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.collab-steps li b {
+  color: var(--text);
+  font-weight: 600;
+}
+
 
 .dash-grid {
   display: grid;

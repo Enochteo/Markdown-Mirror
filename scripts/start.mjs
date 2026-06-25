@@ -211,10 +211,12 @@ function printHostSummary(file, editorStarted) {
     console.log('    (Editor not started. Re-run and choose Yes to use the browser editor.)');
   }
   console.log('');
-  console.log('  To let teammates join (optional), forward a port in VS Code:');
-  console.log(`    1. Ctrl+\` → Ports tab → Forward a Port → ${SHARE_PORT} (also 5173 for the editor)`);
-  console.log('    2. Right-click each row → Port Visibility → Public');
-  console.log('    3. Share the https://… link. The in-app Share button builds the exact one.');
+  console.log('  To collaborate with someone else, forward a port in VS Code');
+  console.log('  (View menu or Command Palette → "Ports: Focus on Ports View"):');
+  console.log('    • Edit together: add 5173 + 1234, set both Public, send your 5173 link.');
+  console.log(`    • Read-only:     add ${SHARE_PORT}, set Public, send that link + /read.`);
+  console.log('    • Sync to disk:  they clone the repo and run npm start → join.');
+  console.log('    The in-app Share button has the full steps and builds the link.');
   console.log('');
   console.log('  Press Ctrl+C to stop everything.');
   console.log(`${rule}\n`);

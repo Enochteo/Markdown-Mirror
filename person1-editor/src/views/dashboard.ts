@@ -9,6 +9,7 @@ import {
   currentDocStats,
   type DocMeta,
 } from "../app/documents";
+import { COLLAB_MODES } from "../app/collaborate";
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { getIdentity } from "../app/identity";
@@ -49,32 +50,46 @@ export function renderDashboard(root: HTMLElement): () => void {
       <div class="ws-stat"><div class="num">${stats.headings}</div><div class="lbl">Headings</div></div>
     </div>
   `;
+  const heroCta = el("button", "btn btn-hero");
+  heroCta.innerHTML = `${icon("edit", 17)} Open the document`;
+  heroCta.addEventListener("click", () => navigate("editor"));
+  hero.appendChild(heroCta);
   page.appendChild(hero);
 
   // --- Two-column grid -----------------------------------------------------
   const grid = el("div", "dash-grid");
   page.appendChild(grid);
 
-  // Left: documents + quick actions
+  // Left: the document + how to get others collaborating
   const left = el("div");
   left.innerHTML = `<div class="section-title">${icon("docs")} Document</div>`;
   const docGrid = el("div", "doc-grid");
   left.appendChild(docGrid);
 
-  const quick = el("div");
-  quick.style.marginTop = "28px";
-  quick.innerHTML = `<div class="section-title">${icon("sparkle")} Quick actions</div>`;
-  const quickRow = el("div");
-  quickRow.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;";
-  const openBtn = el("button", "btn btn-primary");
-  openBtn.innerHTML = `${icon("edit", 16)} Open the editor`;
-  openBtn.addEventListener("click", () => navigate("editor"));
-  const shareBtn = el("button", "btn");
-  shareBtn.innerHTML = `${icon("share", 16)} Invite teammates`;
-  shareBtn.addEventListener("click", openShareDialog);
-  quickRow.append(openBtn, shareBtn);
-  quick.appendChild(quickRow);
-  left.appendChild(quick);
+  const collab = el("div");
+  collab.style.marginTop = "28px";
+  collab.innerHTML = `<div class="section-title">${icon("share")} Get others collaborating</div>`;
+  const collabIntro = el("div", "collab-intro");
+  collabIntro.innerHTML = `Everything is private on your machine until you forward a
+    port in VS Code. Pick how someone else joins <b>spec.md</b>:`;
+  collab.appendChild(collabIntro);
+
+  const modeList = el("div", "collab-modes");
+  COLLAB_MODES.forEach((m) => {
+    const row = el("button", "collab-mode");
+    row.innerHTML = `
+      <span class="cm-ic">${icon(m.icon, 18)}</span>
+      <span class="cm-text">
+        <span class="cm-title">${m.title}</span>
+        <span class="cm-sub">${m.summary}</span>
+      </span>
+      <span class="cm-go">${icon("arrowRight", 16)}</span>
+    `;
+    row.addEventListener("click", () => openShareDialog(m.id));
+    modeList.appendChild(row);
+  });
+  collab.appendChild(modeList);
+  left.appendChild(collab);
   grid.appendChild(left);
 
   // Right: collaborators + activity
@@ -98,7 +113,7 @@ export function renderDashboard(root: HTMLElement): () => void {
 
   grid.appendChild(right);
 
-  // --- Render documents ----------------------------------------------------
+  // --- Render the document card --------------------------------------------
   const renderDocs = () => {
     docGrid.replaceChildren();
     listDocuments().forEach((doc) => docGrid.appendChild(docCard(doc, stats)));
@@ -169,7 +184,7 @@ function renderPeople(container: HTMLElement, list: Collaborator[]): void {
     container.appendChild(empty);
     empty
       .querySelector<HTMLButtonElement>("#empty-invite")!
-      .addEventListener("click", openShareDialog);
+      .addEventListener("click", () => openShareDialog());
   }
 }
 
