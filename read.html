@@ -253,7 +253,7 @@
     // can contain anything a collaborator types, so raw innerHTML would be an XSS
     // hole.
     function render() {
-      const html = DOMPurify.sanitize(marked.parse(content.toString()));
+      const html = DOMPurify.sanitize(marked.parse(content.toString(), { breaks: true }));
       docEl.innerHTML = html;
     }
 

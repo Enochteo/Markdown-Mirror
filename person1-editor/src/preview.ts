@@ -9,7 +9,7 @@ export function createPreview(target: HTMLElement): void {
     // marked.parse turns the current Markdown body into HTML.
     // NOTE: output is injected as HTML and is not sanitized (demo scope).
     // See README "Security note" before using with untrusted input.
-    target.innerHTML = marked.parse(yText.toString()) as string;
+    target.innerHTML = marked.parse(yText.toString(), { breaks: true }) as string;
   };
 
   // Render once now, then again on every change to the shared text.
