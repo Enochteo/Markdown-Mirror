@@ -31,9 +31,15 @@ const tag = (label) => `\x1b[${COLORS[label] ?? '37'}m[${label}]\x1b[0m`;
 const children = [];
 let shuttingDown = false;
 
+const NOISE_FILTERS = {
+  editor: isVerboseEditorNoise,
+  server: isServerNoise,
+  bridge: isBridgeNoise,
+};
+
 function pipeWithLabel(stream, label) {
   const selfPrefix = `[${label}] `;
-  const hide = label === 'editor' ? isVerboseEditorNoise : () => false;
+  const hide = NOISE_FILTERS[label] ?? (() => false);
   let buf = '';
   stream.setEncoding('utf8');
   stream.on('data', (chunk) => {
@@ -63,6 +69,34 @@ function isVerboseEditorNoise(line) {
   if (t.startsWith('➜')) return true;
   if (/press h \+ enter/i.test(t)) return true;
   return false;
+}
+
+// The server's startup banner just restates URLs the summary already shows. Hide
+// it in the guided launcher (errors still pass through). Standalone "npm run
+// server" stays fully verbose.
+function isServerNoise(line) {
+  const t = line.trim();
+  return (
+    /^room relay \+ share page on port/.test(t) ||
+    /^websocket\s*:/.test(t) ||
+    /^share page\s*:/.test(t) ||
+    /^health\s*:/.test(t)
+  );
+}
+
+// The bridge's startup field lines and per-edit "room -> file" / "file -> room"
+// chatter are noise here. Keep one-time confirmations (connected, seeded) and all
+// errors. Standalone "npm run bridge" stays fully verbose.
+function isBridgeNoise(line) {
+  const t = line.trim();
+  return (
+    /^file:\s/.test(t) ||
+    /^room:\s/.test(t) ||
+    /^key:\s/.test(t) ||
+    t === 'connecting...' ||
+    t === 'room -> file' ||
+    t === 'file -> room'
+  );
 }
 
 function startNode(label, scriptPath, extraEnv = {}, cwd = repoRoot, args = []) {
@@ -195,45 +229,25 @@ const rule = '─'.repeat(64);
 
 function printHostSummary(file, editorStarted) {
   console.log(`\n${rule}`);
-  console.log(`  Hosting "${file}" in room "${ROOM_NAME}"`);
+  console.log(`  Hosting ${basename(file)}`);
   console.log(rule);
   if (editorStarted) {
-    console.log('  Open the editor in your browser:');
-    console.log('      \x1b[1mhttp://localhost:5173\x1b[0m');
-    console.log('');
+    console.log('  Open the editor:  \x1b[1mhttp://localhost:5173\x1b[0m');
+  } else {
+    console.log('  Editor not started (run "npm install" in person1-editor).');
   }
-  console.log('  Also running (you don\'t need to open these):');
-  console.log(`    • Room server  ${LOCAL_WS}        relays edits between everyone`);
-  console.log(`    • Read-only    http://localhost:${SHARE_PORT}/read    shareable view page`);
-  console.log(`    • Health       http://localhost:${SHARE_PORT}/health`);
-  console.log(`    • Bridge       ${file} ⇄ room       your file syncs both ways`);
-  if (!editorStarted) {
-    console.log('    (Editor not started. Re-run and choose Yes to use the browser editor.)');
-  }
-  console.log('');
-  console.log('  To collaborate with someone else, forward a port in VS Code');
-  console.log('  (View menu or Command Palette → "Ports: Focus on Ports View"):');
-  console.log('    • Edit together: add 5173 + 1234, set both Public, send your 5173 link.');
-  console.log(`    • Read-only:     add ${SHARE_PORT}, set Public, send that link + /read.`);
-  console.log('    • Sync to disk:  they clone the repo and run npm start → join.');
-  console.log('    The in-app Share button has the full steps and builds the link.');
-  console.log('');
-  console.log('  Press Ctrl+C to stop everything.');
+  console.log('  Invite others from the editor\'s "Share your file" button.');
+  console.log('  Your file stays in sync while this runs. Ctrl+C to stop.');
   console.log(`${rule}\n`);
 }
 
 function printJoinSummary(roomUrl, file, absFile) {
   console.log(`\n${rule}`);
-  console.log(`  Joined room "${ROOM_NAME}" at ${roomUrl}`);
+  console.log(`  Mirroring ${basename(file)} from the host`);
   console.log(rule);
-  console.log('  Running now:');
-  console.log(`    • Bridge   ${file} ⇄ room   your local file mirrors the shared doc`);
-  console.log('');
-  console.log(`  • Your file: ${absFile}`);
-  console.log('    Open it in Obsidian / VS Code — edits sync both ways.');
-  console.log(`  • View in a browser (read-only): ${toHttpUrl(roomUrl)}/read`);
-  console.log('');
-  console.log('  Press Ctrl+C to stop.');
+  console.log(`  Your file:  ${absFile}`);
+  console.log('  Edits sync both ways — open it in Obsidian or VS Code.');
+  console.log('  Ctrl+C to stop.');
   console.log(`${rule}\n`);
 }
 
@@ -252,34 +266,26 @@ async function runHost(io) {
     await writeFile(abs, '# Spec\n\nStart typing…\n', 'utf8');
     console.log(`${tag('launcher')} created ${file}`);
   }
-  const editorAns = (await io.question('Also start the browser editor (http://localhost:5173)? [Y/n]: '))
-    .trim()
-    .toLowerCase();
-  const wantEditor = !editorAns.startsWith('n');
   io.close();
 
   startNode('server', serverScript, { PORT: String(SHARE_PORT) });
-  process.stdout.write(`${tag('launcher')} waiting for the server to be ready... `);
-  console.log((await waitForHealth(`http://localhost:${SHARE_PORT}/health`, 8000)) ? 'ready' : 'continuing');
+  process.stdout.write(`${tag('launcher')} starting room server… `);
+  console.log((await waitForHealth(`http://localhost:${SHARE_PORT}/health`, 8000)) ? 'ok' : 'continuing');
 
   startNode('bridge', bridgeScript, { ROOM_URL: LOCAL_WS, FILE_PATH: file });
 
   let editorStarted = false;
-  if (wantEditor) {
-    if (existsSync(viteBin)) {
-      startNode(
-        'editor',
-        viteBin,
-        { VITE_ROOM_URL: LOCAL_WS, VITE_DOC_NAME: basename(file) },
-        editorDir,
-        ['--logLevel', 'warn'],
-      );
-      editorStarted = true;
-    } else {
-      console.log(
-        `${tag('launcher')} editor deps missing — run "npm install" in person1-editor to enable it. Skipping.`,
-      );
-    }
+  if (existsSync(viteBin)) {
+    startNode(
+      'editor',
+      viteBin,
+      { VITE_ROOM_URL: LOCAL_WS, VITE_DOC_NAME: basename(file) },
+      editorDir,
+      ['--logLevel', 'warn'],
+    );
+    editorStarted = true;
+  } else {
+    console.log(`${tag('launcher')} editor deps missing — run "npm install" in person1-editor.`);
   }
 
   printHostSummary(file, editorStarted);
@@ -310,11 +316,10 @@ async function runJoin(io) {
 
 async function main() {
   console.log(`${rule}`);
-  console.log('  collaborative-md-file — guided start');
+  console.log('  collaborative-md-file');
   console.log(rule);
-  console.log('  Host  — share a file you own (room server + bridge, plus editor)');
-  console.log('  Join  — get a shared doc as a live local .md (bridge to a host URL)');
-  console.log('  (Browser-only viewing needs nothing here — just open the host\'s /read link.)\n');
+  console.log('  Host — share a file from your machine');
+  console.log('  Join — mirror a shared file onto your disk\n');
 
   const io = createPrompter();
 

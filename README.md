@@ -21,12 +21,7 @@ npm start
 
 ## Host: share a file you own
 
-Run `npm start` and pick **host**. It asks:
-
-- **Which file to share** (defaults to `spec.md`).
-- **Whether to also open the browser editor** at `http://localhost:5173`.
-
-It then starts the room server, the bridge (syncing your file both ways), and optionally the editor, and prints a summary of every surface and URL.
+Run `npm start` and pick **host**. It asks **which file to share** (defaults to `spec.md`), then starts the room server, the bridge (syncing your file both ways), and the browser editor at `http://localhost:5173`, and prints a short summary.
 
 To let others reach it, forward a port with VS Code (no extra install). Open the **Ports** view from the **View** menu, or the Command Palette and run **Ports: Focus on Ports View**:
 
