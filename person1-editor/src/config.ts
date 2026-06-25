@@ -10,6 +10,13 @@ export const Y_TEXT_KEY = "content";
 // This is the file-backed room the bridge syncs with disk.
 export const DEFAULT_ROOM_NAME = "spec-room";
 
+// A well-known room holding the SHARED "Workspace documents" registry: a Yjs map
+// of every extra document anyone created, keyed by room name. Clients connect to
+// it (besides their own document room) so a teammate can discover docs others
+// made. It is a SEPARATE room from any document and from the file-backed spec
+// room, so the bridge and /read never touch it.
+export const REGISTRY_ROOM_NAME = "spec-workspace-registry";
+
 // The active room. Defaults to DEFAULT_ROOM_NAME so existing behavior is
 // unchanged: opening the app with no params connects to "spec-room" exactly as
 // before. The UI may open additional real CRDT rooms via ?room=<name>; only a

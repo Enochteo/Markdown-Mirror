@@ -20,3 +20,20 @@ export function navigate(name: RouteName): void {
 export function onRoute(cb: (name: RouteName) => void): void {
   window.addEventListener("hashchange", () => cb(parseRoute()));
 }
+
+// Full navigation that switches the active CRDT room (reloads the engine so it
+// connects to the new room natively). Used to open extra Workspace documents.
+export function openRoom(room: string, view: RouteName = "editor"): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set("room", room);
+  url.hash = `/${view}`;
+  window.location.assign(url.toString());
+}
+
+// Navigation that returns to the default file-backed room (spec.md).
+export function openDefaultRoom(view: RouteName = "editor"): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("room");
+  url.hash = `/${view}`;
+  window.location.assign(url.toString());
+}

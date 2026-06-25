@@ -11,6 +11,7 @@ import { parseRoute, navigate, onRoute, type RouteName } from "./app/router";
 import { renderLanding } from "./views/landing";
 import { renderDashboard } from "./views/dashboard";
 import { renderWorkspace } from "./views/workspace";
+import { publishLocalDocsToRegistry } from "./app/documents";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
@@ -18,6 +19,8 @@ initTheme();
 // Reflect the saved identity in the real Yjs awareness so presence + live
 // cursors show the right person from the very first frame.
 applyIdentityToAwareness();
+// Make any documents created locally before the registry existed discoverable.
+publishLocalDocsToRegistry();
 
 let cleanup: (() => void) | null = null;
 
