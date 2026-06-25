@@ -3,7 +3,6 @@
 // Yjs awareness used for live cursors.
 
 import { icon } from "../app/icons";
-import { WORKSPACE_NAME } from "../app/documents";
 import {
   AVATAR_COLORS,
   AVATAR_EMOJIS,
@@ -55,7 +54,7 @@ export function renderLanding(root: HTMLElement): () => void {
           <div class="how-step">
             <span class="hs-num">2</span>
             <div class="hs-txt"><b>Open the document</b>
-              <p>Land in <i>${WORKSPACE_NAME}</i> and jump into the live spec.</p></div>
+              <p>Jump straight into <i>spec.md</i>, the live shared spec.</p></div>
           </div>
           <div class="how-step">
             <span class="hs-num">3</span>
@@ -66,8 +65,8 @@ export function renderLanding(root: HTMLElement): () => void {
       </div>
 
       <div class="join-card">
-        <h2>Join the workspace</h2>
-        <p class="jc-sub">No account needed — just tell us who you are.</p>
+        <h2>Start collaborating</h2>
+        <p class="jc-sub">No account needed. Just tell us who you are.</p>
 
         <div class="form-block">
           <label class="field-label" for="name-input">Display name</label>
@@ -94,7 +93,7 @@ export function renderLanding(root: HTMLElement): () => void {
         </div>
 
         <button class="btn btn-primary" id="enter-btn" style="width:100%;justify-content:center;padding:13px;">
-          ${icon("rocket", 18)} Enter workspace
+          ${icon("rocket", 18)} Open the document
         </button>
       </div>
     </div>

@@ -55,22 +55,33 @@ yText.observe((_event, txn) => {
   }
 });
 
-let knownClients = new Set<number>(awareness.getStates().keys());
-awareness.on("change", () => {
-  const current = new Set<number>(awareness.getStates().keys());
+// Track only clients that have chosen an identity, so the file bridge (which
+// never sets a user) and welcome-screen visitors are never reported as phantom
+// joins or leaves.
+function namedClients(): Map<number, string> {
   const self = awareness.clientID;
-  current.forEach((id) => {
-    if (!knownClients.has(id) && id !== self) {
-      const user = awareness.getStates().get(id) as
-        | { user?: { name?: string } }
-        | undefined;
-      const name = user?.user?.name ?? "A collaborator";
-      push("join", name, `<b>${escapeHtml(name)}</b> joined the workspace`);
+  const map = new Map<number, string>();
+  (awareness.getStates() as Map<number, { user?: { name?: string } }>).forEach(
+    (state, id) => {
+      if (id === self) return;
+      const name = state?.user?.name?.trim();
+      if (name) map.set(id, name);
+    }
+  );
+  return map;
+}
+
+let knownClients = namedClients();
+awareness.on("change", () => {
+  const current = namedClients();
+  current.forEach((name, id) => {
+    if (!knownClients.has(id)) {
+      push("join", name, `<b>${escapeHtml(name)}</b> joined`);
     }
   });
-  knownClients.forEach((id) => {
-    if (!current.has(id) && id !== self) {
-      push("leave", "Someone", "A collaborator left");
+  knownClients.forEach((name, id) => {
+    if (!current.has(id)) {
+      push("leave", name, `<b>${escapeHtml(name)}</b> left`);
     }
   });
   knownClients = current;

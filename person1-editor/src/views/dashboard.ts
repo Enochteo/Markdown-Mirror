@@ -1,24 +1,21 @@
-// Workspace Dashboard — the hub. Answers: what workspace am I in, who's here,
-// what documents exist, what's happening, and what can I do next. All presence
-// and activity is derived from the REAL collaboration state.
+// Dashboard — the hub. Answers: what is this document, who's here, what's
+// happening, and what can I do next. All presence and activity is derived from
+// the REAL collaboration state.
 
 import { icon } from "../app/icons";
 import {
-  WORKSPACE_NAME,
+  APP_NAME,
   listDocuments,
-  createDocument,
   currentDocStats,
   type DocMeta,
 } from "../app/documents";
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { getIdentity } from "../app/identity";
-import { navigate, openRoom, openDefaultRoom } from "../app/router";
+import { navigate } from "../app/router";
 import { buildRail, buildTopbar, breadcrumbEl } from "../ui/chrome";
 import { openShareDialog } from "../ui/dialogs";
-import { el, avatarEl, openModal, toast } from "../ui/widgets";
-
-const DOC_EMOJIS = ["📄", "📝", "📋", "🗒️", "📓", "🧭", "✅", "💡"];
+import { el, avatarEl } from "../ui/widgets";
 
 export function renderDashboard(root: HTMLElement): () => void {
   const id = getIdentity();
@@ -28,7 +25,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   const rail = buildRail("home");
 
   const mainCol = el("div", "main-col");
-  const topbar = buildTopbar({ breadcrumb: breadcrumbEl(WORKSPACE_NAME) });
+  const topbar = buildTopbar({ breadcrumb: breadcrumbEl(APP_NAME) });
 
   const canvas = el("div", "canvas");
   const page = el("div", "page");
@@ -42,15 +39,15 @@ export function renderDashboard(root: HTMLElement): () => void {
   const stats = currentDocStats();
   const hero = el("div", "ws-hero");
   hero.innerHTML = `
-    <span class="ws-eyebrow">${icon("layers", 14)} Workspace</span>
+    <span class="ws-eyebrow">${icon("disk", 14)} Live document</span>
     <h1>Welcome back, ${escapeHtml(firstName)} 👋</h1>
-    <div class="ws-sub">You're in <b>${WORKSPACE_NAME}</b> — a live collaborative
-      Markdown space. The document below stays a real file on disk, so Obsidian,
-      VS Code, and AI agents edit it right alongside you.</div>
+    <div class="ws-sub">This is <b>spec.md</b>, a live collaborative Markdown
+      document. It stays a real file on disk, so Obsidian, VS Code, and AI agents
+      edit it right alongside you.</div>
     <div class="ws-hero-meta">
       <div class="ws-stat"><div class="num" id="stat-people">1</div><div class="lbl">Online now</div></div>
-      <div class="ws-stat"><div class="num" id="stat-docs">1</div><div class="lbl">Documents</div></div>
       <div class="ws-stat"><div class="num">${stats.words.toLocaleString()}</div><div class="lbl">Words</div></div>
+      <div class="ws-stat"><div class="num">${stats.headings}</div><div class="lbl">Headings</div></div>
     </div>
   `;
   page.appendChild(hero);
@@ -61,7 +58,7 @@ export function renderDashboard(root: HTMLElement): () => void {
 
   // Left: documents + quick actions
   const left = el("div");
-  left.innerHTML = `<div class="section-title">${icon("docs")} Documents</div>`;
+  left.innerHTML = `<div class="section-title">${icon("docs")} Document</div>`;
   const docGrid = el("div", "doc-grid");
   left.appendChild(docGrid);
 
@@ -76,10 +73,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   const shareBtn = el("button", "btn");
   shareBtn.innerHTML = `${icon("share", 16)} Invite teammates`;
   shareBtn.addEventListener("click", openShareDialog);
-  const newBtn = el("button", "btn");
-  newBtn.innerHTML = `${icon("plus", 16)} New document`;
-  newBtn.addEventListener("click", () => openNewDocDialog());
-  quickRow.append(openBtn, shareBtn, newBtn);
+  quickRow.append(openBtn, shareBtn);
   quick.appendChild(quickRow);
   left.appendChild(quick);
   grid.appendChild(left);
@@ -108,17 +102,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   // --- Render documents ----------------------------------------------------
   const renderDocs = () => {
     docGrid.replaceChildren();
-    const docs = listDocuments();
-    docs.forEach((doc) => docGrid.appendChild(docCard(doc, stats)));
-    const add = el("button", "doc-card new-doc");
-    add.innerHTML = `<span class="plus-circle">${icon(
-      "plus",
-      20
-    )}</span><b>New document</b><span style="font-size:12px">Starts a fresh live room</span>`;
-    add.addEventListener("click", () => openNewDocDialog());
-    docGrid.appendChild(add);
-    const statDocs = hero.querySelector<HTMLElement>("#stat-docs");
-    if (statDocs) statDocs.textContent = String(docs.length);
+    listDocuments().forEach((doc) => docGrid.appendChild(docCard(doc, stats)));
   };
   renderDocs();
 
@@ -159,10 +143,7 @@ function docCard(
     <div class="doc-title">${escapeHtml(doc.title)}</div>
     <div class="doc-meta">${meta}</div>
   `;
-  card.addEventListener("click", () => {
-    if (doc.fileBacked) openDefaultRoom("editor");
-    else openRoom(doc.room, "editor");
-  });
+  card.addEventListener("click", () => navigate("editor"));
   return card;
 }
 
@@ -229,63 +210,6 @@ function renderFeed(container: HTMLElement, events: ActivityEvent[]): void {
 
 function stripActor(text: string, actor: string): string {
   return text.startsWith(actor + " ") ? text.slice(actor.length + 1) : text;
-}
-
-function openNewDocDialog(): void {
-  let chosenEmoji = DOC_EMOJIS[0];
-  const content = el("div");
-  content.innerHTML = `
-    <h3>New document</h3>
-    <p class="modal-sub">Creates a brand-new live collaboration room. Anyone you
-    invite to it edits together in real time.</p>
-    <div class="form-block">
-      <label class="field-label" for="doc-title">Title</label>
-      <input id="doc-title" class="text-input" maxlength="48" placeholder="e.g. Launch plan" autocomplete="off" />
-    </div>
-    <div class="form-block">
-      <span class="field-label">Icon</span>
-      <div class="emoji-row" id="doc-emojis"></div>
-    </div>
-  `;
-  const emojiRow = content.querySelector<HTMLDivElement>("#doc-emojis")!;
-  DOC_EMOJIS.forEach((emoji, i) => {
-    const e = el("button", "emoji-pick" + (i === 0 ? " sel" : ""), emoji);
-    e.addEventListener("click", () => {
-      chosenEmoji = emoji;
-      emojiRow.querySelectorAll(".emoji-pick").forEach((n) => n.classList.remove("sel"));
-      e.classList.add("sel");
-    });
-    emojiRow.appendChild(e);
-  });
-
-  const actions = el("div", "modal-actions");
-  const cancel = el("button", "btn", "Cancel");
-  const create = el("button", "btn btn-primary");
-  create.innerHTML = `${icon("plus", 16)} Create & open`;
-  actions.append(cancel, create);
-  content.appendChild(actions);
-
-  const close = openModal(content);
-  cancel.addEventListener("click", close);
-
-  const input = content.querySelector<HTMLInputElement>("#doc-title")!;
-  setTimeout(() => input.focus(), 50);
-  const submit = () => {
-    const title = input.value.trim();
-    if (!title) {
-      input.focus();
-      input.style.borderColor = "var(--danger)";
-      return;
-    }
-    const doc = createDocument(title, chosenEmoji);
-    toast("Document created — opening…");
-    close();
-    openRoom(doc.room, "editor");
-  };
-  create.addEventListener("click", submit);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") submit();
-  });
 }
 
 function escapeHtml(s: string): string {

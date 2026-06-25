@@ -66,6 +66,14 @@ to v3 is **safe but optional** (it's Person 1's lane; would need a re-`npm insta
 and retest). The only thing that would actually break cross-lane sync is a **yjs**
 major mismatch (v13 vs v14), not a `y-websocket` major mismatch.
 
+## The editor shares across two computers by port-swapping
+
+The browser editor (`person1-editor/`) auto-resolves which room server to dial: when it's opened on a forwarded or LAN address, it swaps the editor port (`5173`) for the room port (`1234`) on the same host and connects there. So forwarding both ports and sending your `5173` link lets a teammate open the full editor on another machine with no setup; their editor connects back to your room. A `?server=<url>` query param overrides this for any topology. This is a client-side connection choice only: the server, bridge, and contract are unchanged.
+
+## Presence counts real people, not the bridge
+
+"Who's here" and the activity feed are derived from Yjs awareness. The bridge is a room client too, but it never sets an awareness identity, so it would otherwise appear as a phantom "Guest". The editor filters out clients with no chosen identity (the bridge, and anyone still on the welcome screen), so only real collaborators are listed and counted.
+
 ## Testing gotcha: same-process clients bypass the server
 
 `y-websocket` also syncs clients in the **same Node process** via an in-memory

@@ -80,9 +80,8 @@ function step(n: number, title: string, body: string): HTMLElement {
 export function openShareDialog(): void {
   const content = el("div");
   content.innerHTML = `
-    <h3>Invite a teammate</h3>
-    <p class="modal-sub">Collaborate live across two computers — in the browser, or
-    from Obsidian / VS Code / an AI agent. Everyone edits the same document in real time.</p>
+    <h3>Share this document</h3>
+    <p class="modal-sub">spec.md is one live document. Pick how a teammate joins it.</p>
   `;
 
   // --- Option A: edit together in the browser (the headline flow) ----------
@@ -96,46 +95,24 @@ export function openShareDialog(): void {
   content.appendChild(
     step(
       1,
-      "Open the Ports panel",
-      'Press <b>Ctrl + \`</b> to open the terminal, then click the <b>Ports</b> tab (or <i>View → Terminal → Ports</i>).'
+      "Forward your ports",
+      'Open the <b>Ports</b> panel (Ctrl + \`, then the Ports tab). Forward <b>1234</b> and <b>5173</b>, then right-click each → <b>Port Visibility → Public</b>.'
     )
   );
   content.appendChild(
     step(
       2,
-      "Forward both ports",
-      'Click <b>Forward a Port</b> and add <b>1234</b>. Do it again for <b>5173</b>.'
+      "Paste your forwarded 5173 link",
+      "Copy it from the Ports row and paste below to build the link you send."
     )
   );
-  content.appendChild(
-    step(
-      3,
-      "Make them public",
-      'Right-click each row → <b>Port Visibility → Public</b> (otherwise teammates hit a login wall).'
-    )
-  );
-
-  // Step 4 — paste forwarded link, generate teammate URL.
-  const s4 = el("div", "");
-  s4.style.cssText = "display:flex;gap:12px;align-items:flex-start;margin:0 0 6px;";
-  const s4num = el("div", "");
-  s4num.textContent = "4";
-  s4num.style.cssText =
-    "flex:none;width:24px;height:24px;border-radius:7px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:12.5px;margin-top:1px;";
-  const s4txt = el("div", "");
-  s4txt.style.flex = "1";
-  s4txt.innerHTML = `<b style="font-size:13.5px">Paste your forwarded 5173 link</b>
-    <div style="margin-top:2px;color:var(--muted);font-size:13px;line-height:1.5">
-    Copy it from the Ports row (hover → copy icon), paste below, and send the generated link.</div>`;
-  s4.append(s4num, s4txt);
-  content.appendChild(s4);
 
   const input = el("input", "text-input") as HTMLInputElement;
   input.placeholder = "https://<id>-5173.<region>.devtunnels.ms";
   input.style.marginBottom = "10px";
   content.appendChild(input);
 
-  const linkRow = copyRow("Teammate link (send this)", teammateEditorLink());
+  const linkRow = copyRow("Send this link", teammateEditorLink());
   content.appendChild(linkRow);
   const linkCode = linkRow.querySelector("code")!;
   input.addEventListener("input", () => {
@@ -144,11 +121,9 @@ export function openShareDialog(): void {
 
   const note = el("div", "");
   note.style.cssText =
-    "display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:12.5px;line-height:1.5;margin:6px 0 18px;";
-  note.innerHTML = `${icon(
-    "sparkle",
-    18
-  )}<span>When they open it, the editor auto-connects back to <b>your</b> room — no setup on their side. Keep this window (the host) running.</span>`;
+    "color:var(--muted);font-size:12.5px;line-height:1.5;margin:6px 0 18px;";
+  note.textContent =
+    "Their editor auto-connects back to your room. Keep this window running.";
   content.appendChild(note);
 
   // --- Divider --------------------------------------------------------------
@@ -159,16 +134,15 @@ export function openShareDialog(): void {
   content.appendChild(div);
 
   // --- Option B: read-only link --------------------------------------------
-  content.appendChild(copyRow("Read-only viewer link", readLink()));
-  // --- Option C: join with a local file ------------------------------------
-  content.appendChild(
-    copyRow("Edit from Obsidian / VS Code / agent", "npm start  →  join")
-  );
+  content.appendChild(copyRow("Read-only link (view, no setup)", readLink()));
+
+  // --- Option C: edit as a local file --------------------------------------
+  content.appendChild(copyRow("Edit as a local file", "npm start  →  join"));
   const cNote = el("div", "");
   cNote.style.cssText =
     "color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:4px;";
   cNote.innerHTML =
-    "The join flow turns the shared doc into a live local <b>.md</b> file that syncs both ways. Paste your forwarded <b>1234</b> link when it asks for the host URL.";
+    "Mirrors spec.md to a live <b>.md</b> on their machine for Obsidian, VS Code, or an AI agent. They paste your forwarded <b>1234</b> link when asked for the host URL.";
   content.appendChild(cNote);
 
   const actions = el("div", "modal-actions");
@@ -183,7 +157,7 @@ export function openShareDialog(): void {
 export function openHelpDialog(): void {
   const content = el("div");
   content.innerHTML = `
-    <h3>How this workspace works</h3>
+    <h3>How this works</h3>
     <p class="modal-sub">One Markdown document, alive in three places at once —
     always in sync.</p>
     <div style="display:flex;flex-direction:column;gap:14px;margin:6px 0 4px;">

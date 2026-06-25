@@ -22,7 +22,7 @@ applyIdentityToAwareness();
 let cleanup: (() => void) | null = null;
 
 // Decide which screen to show, enforcing the onboarding gate: you need an
-// identity before entering the workspace.
+// identity before entering the editor.
 function resolveRoute(): RouteName {
   const route = parseRoute();
   if (!hasIdentity()) return "welcome";

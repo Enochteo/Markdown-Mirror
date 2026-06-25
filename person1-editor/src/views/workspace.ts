@@ -10,8 +10,7 @@ import { createEditor } from "../editor";
 import { yText } from "../yjsRoom";
 import { icon } from "../app/icons";
 import {
-  WORKSPACE_NAME,
-  listDocuments,
+  APP_NAME,
   currentDocument,
   currentDocStats,
   currentOutline,
@@ -19,7 +18,7 @@ import {
 } from "../app/documents";
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
-import { navigate, openRoom, openDefaultRoom } from "../app/router";
+import { navigate } from "../app/router";
 import { buildRail, buildTopbar, breadcrumbEl } from "../ui/chrome";
 import { el, avatarEl } from "../ui/widgets";
 
@@ -35,7 +34,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
 
   const mainCol = el("div", "main-col");
   const topbar = buildTopbar({
-    breadcrumb: breadcrumbEl(WORKSPACE_NAME, { title: doc.title, emoji: doc.emoji }),
+    breadcrumb: breadcrumbEl(APP_NAME, { title: doc.title, emoji: doc.emoji }),
   });
   cleanups.push(() => topbar.destroy());
 
@@ -181,22 +180,12 @@ export function renderWorkspace(root: HTMLElement): () => void {
 // --- Sidebar tab renderers ---------------------------------------------------
 
 function mountFiles(container: HTMLElement, current: DocMeta): void {
-  container.appendChild(el("div", "sidebar-head", "Documents"));
-  listDocuments().forEach((d) => {
-    const item = el(
-      "button",
-      "doc-item" + (d.room === current.room ? " active" : "")
-    );
-    item.innerHTML = `<span class="di-emoji">${d.emoji}</span><span>${escapeHtml(
-      d.title
-    )}</span>`;
-    item.addEventListener("click", () => {
-      if (d.room === current.room) return;
-      if (d.fileBacked) openDefaultRoom("editor");
-      else openRoom(d.room, "editor");
-    });
-    container.appendChild(item);
-  });
+  container.appendChild(el("div", "sidebar-head", "Document"));
+  const item = el("button", "doc-item active");
+  item.innerHTML = `<span class="di-emoji">${current.emoji}</span><span>${escapeHtml(
+    current.title
+  )}</span>`;
+  container.appendChild(item);
 
   const back = el("button", "doc-item");
   back.style.marginTop = "10px";

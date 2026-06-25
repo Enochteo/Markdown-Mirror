@@ -36,6 +36,10 @@ To let others reach it, forward the one port with VS Code (no extra install):
 
 The HTTP page and the WebSocket share one port, so forwarding `1234` exposes both. Quick check before sharing: open `https://<your-forwarded-host>/health`, which should show `ok`.
 
+### Let teammates edit in the browser too (optional)
+
+The browser editor can be shared across computers. Forward `5173` as well (same steps, set it **Public**) and send your forwarded `5173` link. When a teammate opens it, the editor auto-connects back to your room on `1234`, so they edit the live document from their own browser with no setup on their side. The in-app **Share** button walks through this and builds the exact link to send.
+
 ## Join: get the shared doc as a live local `.md`
 
 Run `npm start` and pick **join**. It asks:
@@ -47,7 +51,7 @@ A bridge starts, and your local file becomes a live mirror of the shared doc. Op
 
 ## Browser-only viewing
 
-No setup. Open the host's `/read` link. It renders the live Markdown (read-only, sanitized) with a comments sidebar and a mock sensitivity-label banner. Add `?room=NAME` to view a different room (the default is `spec-room`).
+No setup. Open the host's `/read` link. It renders the live Markdown (read-only, sanitized) with a comments sidebar and a mock sensitivity-label banner. Add `?room=NAME` to view a different room (the default is `spec-room`). For full editing in the browser (not just viewing), open the host's forwarded `5173` link instead.
 
 ## What each surface and URL is
 

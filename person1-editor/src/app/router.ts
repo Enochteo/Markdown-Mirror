@@ -1,6 +1,4 @@
-// Tiny hash router for in-room view switching: #/welcome, #/dashboard, #/editor.
-// Opening a DIFFERENT document is a full navigation (?room=…) handled elsewhere,
-// so the collaboration engine connects to the right room natively.
+// Tiny hash router for in-app view switching: #/welcome, #/dashboard, #/editor.
 
 export type RouteName = "welcome" | "dashboard" | "editor";
 
@@ -21,20 +19,4 @@ export function navigate(name: RouteName): void {
 
 export function onRoute(cb: (name: RouteName) => void): void {
   window.addEventListener("hashchange", () => cb(parseRoute()));
-}
-
-// Full navigation that switches the active CRDT room (reloads the engine).
-export function openRoom(room: string, view: RouteName = "editor"): void {
-  const url = new URL(window.location.href);
-  url.searchParams.set("room", room);
-  url.hash = `/${view}`;
-  window.location.assign(url.toString());
-}
-
-// Navigation that returns to the default file-backed room.
-export function openDefaultRoom(view: RouteName = "editor"): void {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("room");
-  url.hash = `/${view}`;
-  window.location.assign(url.toString());
 }

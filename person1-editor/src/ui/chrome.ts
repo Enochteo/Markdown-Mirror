@@ -24,13 +24,13 @@ export function buildRail(active: RailKey): HTMLElement {
 
   const logo = el("button", "rail-logo");
   logo.innerHTML = icon("logo", 22);
-  logo.title = "Workspace home";
+  logo.title = "Home";
   logo.addEventListener("click", () => navigate("dashboard"));
   rail.appendChild(logo);
 
   const items: RailItem[] = [
     { key: "home", ic: "home", tip: "Home", action: () => navigate("dashboard") },
-    { key: "docs", ic: "docs", tip: "Documents", action: () => navigate("editor") },
+    { key: "docs", ic: "docs", tip: "Document", action: () => navigate("editor") },
     {
       key: "activity",
       ic: "activity",
@@ -120,7 +120,7 @@ export function buildTopbar(opts: TopbarOptions): ChromeTopbar {
   return { el: bar, destroy: () => unsub() };
 }
 
-/** Build a breadcrumb element: Workspace / [doc]. */
+/** Build a breadcrumb element: app name / [doc]. */
 export function breadcrumbEl(
   workspace: string,
   doc?: { title: string; emoji: string }
