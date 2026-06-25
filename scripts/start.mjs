@@ -4,7 +4,7 @@
 
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve, isAbsolute } from 'node:path';
+import { dirname, join, resolve, isAbsolute, basename } from 'node:path';
 import { existsSync } from 'node:fs';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { ROOM_NAME } from '../bridge/config.js';
@@ -267,7 +267,13 @@ async function runHost(io) {
   let editorStarted = false;
   if (wantEditor) {
     if (existsSync(viteBin)) {
-      startNode('editor', viteBin, { VITE_ROOM_URL: LOCAL_WS }, editorDir, ['--logLevel', 'warn']);
+      startNode(
+        'editor',
+        viteBin,
+        { VITE_ROOM_URL: LOCAL_WS, VITE_DOC_NAME: basename(file) },
+        editorDir,
+        ['--logLevel', 'warn'],
+      );
       editorStarted = true;
     } else {
       console.log(

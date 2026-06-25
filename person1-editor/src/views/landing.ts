@@ -3,6 +3,7 @@
 // Yjs awareness used for live cursors.
 
 import { icon } from "../app/icons";
+import { DOC_NAME } from "../config";
 import {
   AVATAR_COLORS,
   AVATAR_EMOJIS,
@@ -54,7 +55,7 @@ export function renderLanding(root: HTMLElement): () => void {
           <div class="how-step">
             <span class="hs-num">2</span>
             <div class="hs-txt"><b>Open the document</b>
-              <p>Jump straight into <i>spec.md</i>, the live shared spec.</p></div>
+              <p>Jump straight into <i>${DOC_NAME}</i>, the live shared document.</p></div>
           </div>
           <div class="how-step">
             <span class="hs-num">3</span>

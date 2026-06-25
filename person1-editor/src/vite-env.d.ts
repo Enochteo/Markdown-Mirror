@@ -4,6 +4,7 @@
 interface ImportMetaEnv {
   readonly VITE_ROOM_URL?: string;
   readonly VITE_USER_NAME?: string;
+  readonly VITE_DOC_NAME?: string;
 }
 
 interface ImportMeta {

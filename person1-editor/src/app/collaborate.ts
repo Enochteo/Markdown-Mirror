@@ -7,12 +7,14 @@
 // "Ports: Focus on Ports View", or the Ports tab next to the Terminal): no
 // keyboard shortcuts.
 
+import { DOC_NAME } from "../config";
+
 export const EDITOR_PORT = 5173;
 export const ROOM_PORT = 1234;
 
 // Shown at the top of the Share dialog: sharing is real access, not a preview.
 export const SHARE_WARNING =
-  "Be careful who you share with. While you host, anyone with an editable or read-only link can open spec.md.";
+  `Be careful who you share with. While you host, anyone with an editable or read-only link can open ${DOC_NAME}.`;
 
 // The one-time instruction the two link modes share (the disk-sync mode is done
 // entirely on the joiner's machine, so it doesn't need this).

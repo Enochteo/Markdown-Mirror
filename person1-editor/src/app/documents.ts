@@ -1,8 +1,9 @@
-// The shared document. spec.md is the REAL file-backed room (spec-room) kept in
-// lockstep with disk by the bridge. There is exactly one document: the product is
-// one Markdown file that is live in the browser, on disk, and to AI agents at once.
+// The shared document. The host's real file is the file-backed room (spec-room)
+// kept in lockstep with disk by the bridge. There is exactly one document: the
+// product is one Markdown file that is live in the browser, on disk, and to AI
+// agents at once. Its on-disk name comes from the launcher (DOC_NAME).
 
-import { ROOM_NAME, DEFAULT_ROOM_NAME } from "../config";
+import { ROOM_NAME, DEFAULT_ROOM_NAME, DOC_NAME } from "../config";
 import { yText } from "../yjsRoom";
 
 export interface DocMeta {
@@ -17,7 +18,7 @@ export interface DocMeta {
 export const APP_NAME = "Collaborative Markdown";
 
 export const HERO_DOC: DocMeta = {
-  title: "spec.md",
+  title: DOC_NAME,
   room: DEFAULT_ROOM_NAME,
   emoji: "📘",
   fileBacked: true,

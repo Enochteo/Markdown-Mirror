@@ -160,6 +160,7 @@ Everything is driven by environment variables, so nothing in `bridge/config.js` 
 - `FILE_PATH`: the file the bridge syncs, default `spec.md`.
 - `ROOM_NAME`: `spec-room`, part of the contract, do not change.
 - `PORT`: the server's port, default `1234`.
+- `VITE_DOC_NAME`: the file name shown in the editor UI. In host mode the launcher sets it to the base name of the file you chose, so the editor shows your actual document (not a hardcoded `spec.md`).
 
 For an always-on room, deploy `server/server.js` to a free host (Render, Railway, Fly). It reads `PORT` from the environment, and rooms are in-memory because the real source of truth is each person's file.
 

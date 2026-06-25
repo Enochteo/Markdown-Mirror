@@ -92,6 +92,11 @@ export const IS_LOCAL_DEV_FALLBACK = !import.meta.env.VITE_ROOM_URL;
 export const USER_NAME =
   import.meta.env.VITE_USER_NAME ?? `User-${Math.floor(Math.random() * 1000)}`;
 
+// The on-disk file name the host is sharing. The bridge owns the real file; the
+// launcher passes its base name here (VITE_DOC_NAME) so the UI shows the actual
+// document instead of a hardcoded "spec.md". Defaults to the sample file name.
+export const DOC_NAME = import.meta.env.VITE_DOC_NAME ?? "spec.md";
+
 // A stable cursor color derived from the user name.
 export const USER_COLOR = pickColor(USER_NAME);
 

@@ -5,6 +5,7 @@
 // of the link to send, so there is nothing to paste-then-copy.
 
 import { icon } from "../app/icons";
+import { DOC_NAME } from "../config";
 import {
   COLLAB_MODES,
   OPEN_PORTS_STEP,
@@ -55,7 +56,7 @@ export function openShareDialog(focus?: CollabMode["id"]): void {
   const content = el("div", "share-dialog");
   content.innerHTML = `
     <h3>Share your file</h3>
-    <p class="modal-sub">Pick how someone else opens <b>spec.md</b> while you host it.</p>
+    <p class="modal-sub">Pick how someone else opens <b>${DOC_NAME}</b> while you host it.</p>
   `;
 
   const warn = el("div", "share-warning");

@@ -9,6 +9,7 @@ import {
   currentDocStats,
   type DocMeta,
 } from "../app/documents";
+import { DOC_NAME } from "../config";
 import { COLLAB_MODES } from "../app/collaborate";
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
@@ -41,7 +42,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   hero.innerHTML = `
     <span class="ws-eyebrow">${icon("disk", 14)} Live document</span>
     <h1>Welcome back, ${escapeHtml(firstName)} 👋</h1>
-    <div class="ws-sub">This is <b>spec.md</b>, a live collaborative Markdown
+    <div class="ws-sub">This is <b>${escapeHtml(DOC_NAME)}</b>, a live collaborative Markdown
       document. It stays a real file on disk, so Obsidian, VS Code, and AI agents
       edit it right alongside you.</div>
     <div class="ws-hero-meta">
@@ -71,7 +72,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   collab.innerHTML = `<div class="section-title">${icon("share")} Get others collaborating</div>`;
   const collabIntro = el("div", "collab-intro");
   collabIntro.innerHTML = `Everything is private on your machine until you forward a
-    port in VS Code. Pick how someone else joins <b>spec.md</b>:`;
+    port in VS Code. Pick how someone else joins <b>${escapeHtml(DOC_NAME)}</b>:`;
   collab.appendChild(collabIntro);
 
   const modeList = el("div", "collab-modes");
