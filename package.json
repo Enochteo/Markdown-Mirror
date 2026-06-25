@@ -2,11 +2,12 @@
   "name": "collaborative-md-bridge",
   "version": "1.0.0",
   "description": "The bridge: syncs a real spec.md file with a shared Yjs room, both ways.",
-  "main": "index.js",
+  "main": "bridge/bridge.js",
   "scripts": {
-    "start": "node bridge.js",
-    "server": "node server.js",
-    "smoke": "node smoke-test.mjs"
+    "start": "node scripts/start.mjs",
+    "bridge": "node bridge/bridge.js",
+    "server": "node server/server.js",
+    "smoke": "node test/smoke-test.mjs"
   },
   "repository": {
     "type": "git",

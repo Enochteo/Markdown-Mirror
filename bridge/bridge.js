@@ -99,6 +99,25 @@ content.observe(async (event) => {
   }
 });
 
+// On first sync, seed an empty room from the file so the on-disk content becomes
+// the source of truth instead of being blanked out. A room that already has
+// content wins (the observe handler above writes it to the file during sync).
+let seeded = false;
+provider.on('sync', async (isSynced) => {
+  if (!isSynced || seeded) return;
+  seeded = true;
+  if (content.length > 0) return;
+  try {
+    const fileText = await readFile(FILE_PATH, 'utf8');
+    if (fileText.length > 0) {
+      pushTextToRoom(fileText);
+      console.log('[bridge] seeded room from file');
+    }
+  } catch {
+    // No file yet; the first room edit will create it.
+  }
+});
+
 process.on('SIGINT', () => {
   console.log('\n[bridge] shutting down...');
   watcher.close();

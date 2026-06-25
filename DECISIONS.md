@@ -1,63 +1,60 @@
 # Decisions & Notes
 
-Key decisions and gotchas for this repo (the **bridge** — Person 2's lane). Read
+Key decisions and gotchas for this repo (the **bridge**, Person 2's lane). Read
 this before changing the sync or server setup.
 
 ## The shared contract (must match teammates exactly)
 
-These live in `config.js` and are the only coordination point between lanes.
-Don't change them without telling the team.
+These live in `bridge/config.js` and are the only coordination point between lanes. Don't change them without telling the team. The guided launcher (`npm start`) sets `ROOM_URL` and `FILE_PATH` through the environment, so `bridge/config.js` is never hand-edited to change a file or URL.
 
-- **Room URL** — `ws://localhost:1234` for local dev; Person 3's public `wss://...`
+- **Room URL**: `ws://localhost:1234` for local dev; Person 3's public `wss://...`
   for the real demo. Swap via the `ROOM_URL` env var (one-line change, no code edit).
-- **Room name** — `spec-room`.
-- **Text key** — `ydoc.getText('content')`, the markdown body. The editor (Person 1)
+- **Room name**: `spec-room`.
+- **Text key**: `ydoc.getText('content')`, the markdown body. The editor (Person 1)
   uses this exact key.
-- **Comments** — `ydoc.getArray('comments')` is **Person 3 only**. The bridge must
+- **Comments**: `ydoc.getArray('comments')` is **Person 3 only**. The bridge must
   never read or write it.
 
 ## We pin yjs to the stable v13 line
 
 The whole client stack (bridge + editor) uses **yjs v13**, the current *stable*
-release. **yjs v14 exists but is a pre-release (beta)** — newer number, not the
+release. **yjs v14 exists but is a pre-release (beta)**, a newer number, not the
 recommended version. Don't "upgrade" to v14 expecting it to be better; it isn't
 ready, and it's wire-incompatible with v13 (see below).
 
-## `server.js` — the room server
+## The room server (`server/server.js`)
 
 The Yjs room server everyone connects to (`npm run server`). It holds each room's
 shared doc and relays edits to all clients, and on the **same port** serves the
-read-only share page at `/read` — so a single tunnel exposes both.
+read-only share page at `/read`, so a single tunnel exposes both.
 
-- It is **not invented tech** — it's the standard y-websocket reference server
+- It is **not invented tech**: it's the standard y-websocket reference server
   pattern, built from yjs's own official libraries (`y-protocols`, `lib0`, `ws`),
   pinned to stable **yjs v13** so it speaks the same language as the clients.
 - Rooms are **in-memory**: the real source of truth is each person's `spec.md`, so
   no persistence is needed for the demo.
-- It replaced the earlier throwaway `dev-server.js` (same relay; `server.js` adds
-  the share page + health check). Point `ROOM_URL` at a tunnel/cloud URL to go
-  remote — the bridge and editor code don't change.
+- `server/server.js` replaced the earlier throwaway `dev-server.js` (same relay, with the share page and health check added). Point `ROOM_URL` at a tunnel or cloud URL to go remote, and the bridge and editor code don't change.
 
 ### Why we don't use `@y/websocket-server`
 
 The "official" current room-server package (`@y/websocket-server`) is built on the
-**yjs v14 beta**. A v14 server **cannot decode v13 clients' edits** — it crashes on
+**yjs v14 beta**. A v14 server **cannot decode v13 clients' edits**: it crashes on
 every update with `TypeError: store.getClock is not a function` and silently drops
 the edit. The websocket connects fine and the client looks connected, but nothing
-syncs. We removed that package and use `dev-server.js` (v13) instead.
+syncs. We removed that package; `server/server.js` (v13) is the relay instead.
 
 The older server that used to ship *inside* `y-websocket` was **removed** in
 `y-websocket` v3 (so `npx y-websocket` no longer works). That's why we don't just
 run the bundled one.
 
-## y-websocket v2 (editor) vs v3 (bridge/server) — fine to mix
+## y-websocket v2 (editor) vs v3 (bridge/server): fine to mix
 
 The lanes are on different `y-websocket` majors and **that's OK**:
 
 - Bridge + server: `y-websocket@3`
 - Person 1's editor (`person1-editor/`): `y-websocket@2`
 
-They interoperate because **the wire protocol is the same** — both ride on
+They interoperate because **the wire protocol is the same**: both ride on
 **yjs v13** + `y-protocols` sync. The v2->v3 change was about the *package* (the
 bundled server was removed; ESM-only), not the sync format, and the client
 `WebsocketProvider` API the editor uses (`new WebsocketProvider(url, room, doc)`,
@@ -79,13 +76,10 @@ another).
 
 ## Sync design (the bridge)
 
-- **File -> room: diff, don't overwrite.** On a file change we apply only the
-  changed range (common prefix/suffix) to the shared text, so a save never stomps
-  a concurrent edit from someone else in the room.
-- **Room -> file: atomic write** (planned). Write a temp file then rename, so
-  editors like Obsidian never read a half-written file.
-- **Loop guard** (planned). The room->file write will re-trigger the file watcher;
-  block that echo so the bridge never bounces its own writes back into the room.
+- **File -> room: diff, don't overwrite.** On a file change the bridge applies only the changed range (common prefix/suffix) to the shared text, so a save never stomps a concurrent edit from someone else in the room.
+- **Room -> file: atomic write.** The bridge writes a temp file then renames it, so editors like Obsidian never read a half-written file.
+- **Loop guard.** The room-to-file write would re-trigger the file watcher. The bridge tags its own room writes with an origin and remembers its own last file write, then ignores that echo (plus a short debounce), so it never bounces its own writes back into the room.
+- **Startup seeding: the file is the source of truth on an empty room.** On first sync, if the room is empty and the file has content, the bridge seeds the room from the file. If the room already has content, the room wins and is written to the file. So a file is never blanked out by an empty room, and a populated room is never clobbered by an empty file.
 
 ## Environment note: OneDrive
 

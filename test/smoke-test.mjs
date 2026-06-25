@@ -1,6 +1,6 @@
-// Automated round-trip check for the bridge. Run with the dev server and bridge:
+// Automated round-trip check for the bridge. Run with the server and bridge:
 //   npm run server     (terminal 1)
-//   npm start          (terminal 2)
+//   npm run bridge     (terminal 2)
 //   npm run smoke      (terminal 3)
 // Verifies both directions sync, then restores spec.md.
 
@@ -8,7 +8,7 @@ import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { WebSocket } from 'ws';
 import { writeFile, readFile } from 'node:fs/promises';
-import { ROOM_URL, ROOM_NAME, TEXT_KEY, FILE_PATH } from './config.js';
+import { ROOM_URL, ROOM_NAME, TEXT_KEY, FILE_PATH } from '../bridge/config.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const original = await readFile(FILE_PATH, 'utf8').catch(() => '');
