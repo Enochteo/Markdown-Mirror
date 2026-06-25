@@ -28,9 +28,9 @@ Run `npm start` and pick **host**. It asks:
 
 It then starts the room server, the bridge (syncing your file both ways), and optionally the editor, and prints a summary of every surface and URL.
 
-To let others reach it, forward the one port with VS Code (no extra install):
+To let others reach it, forward a port with VS Code (no extra install). Open the **Ports** view from the **View** menu, or the Command Palette and run **Ports: Focus on Ports View**:
 
-1. Press Ctrl+`` ` `` and open the **Ports** tab, then **Forward a Port** and enter `1234`.
+1. Add a port and enter `1234`.
 2. Right-click the row and set **Port Visibility** to **Public**, otherwise others hit a login wall.
 3. Copy the `https://...` address. The read link is that address plus `/read`. Joiners paste the same address into the launcher's join flow.
 
@@ -38,7 +38,7 @@ The HTTP page and the WebSocket share one port, so forwarding `1234` exposes bot
 
 ### Let teammates edit in the browser too (optional)
 
-The browser editor can be shared across computers. Forward `5173` as well (same steps, set it **Public**) and send your forwarded `5173` link. When a teammate opens it, the editor auto-connects back to your room on `1234`, so they edit the live document from their own browser with no setup on their side. The in-app **Share** button walks through this and builds the exact link to send.
+The browser editor can be shared across computers. Forward `5173` as well (same steps, set it **Public**) and send your forwarded `5173` link. When a teammate opens it, the editor auto-connects back to your room on `1234`, so they edit the live document from their own browser with no setup on their side. The in-app **Share** button walks through all three ways to collaborate and builds the exact link to send.
 
 ## Join: get the shared doc as a live local `.md`
 
@@ -60,7 +60,9 @@ No setup. Open the host's `/read` link. It renders the live Markdown (read-only,
 | `ws://localhost:1234` | the room relay (WebSocket) |
 | `http://localhost:1234/read` | read-only, sanitized share page with comments |
 | `http://localhost:1234/health` | health probe, returns `ok` |
-| `http://localhost:5173` | the full two-pane editor |
+| `http://localhost:5173` | the full editor |
+
+The editor at `:5173` is a single app with two screens: a **home** page (the live document, who's here, recent activity, and an in-app guide to the three ways others can collaborate) and the **editor** itself (Markdown source on the left, live preview on the right). The top-right **Share** button opens that same collaboration guide. The read page at `/read` stays a separate, sanitized, view-only surface.
 
 ## Start, stop, and change the file
 
