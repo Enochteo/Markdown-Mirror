@@ -1,6 +1,6 @@
-# Lockstep
+# Markdown Mirror
 
-**One Markdown file, in lockstep across every browser, disk, and AI agent.**
+**Your Markdown file, mirrored live across every browser, disk, and AI agent.**
 
 Real-time collaborative Markdown, except the document never gets trapped inside a web app. It stays a real `.md` file on your disk, so you (and your AI agents) keep editing it in the tools you already use, live, with everyone else.
 
@@ -17,9 +17,9 @@ Collaborative Markdown tools make you choose between "live with my team" and "it
 
 You shouldn't have to pick.
 
-## What Lockstep does
+## What Markdown Mirror does
 
-Lockstep makes one Markdown document live in three places at once, always in sync:
+Markdown Mirror keeps one Markdown document mirrored live in three places at once, always in sync:
 
 - ✍️ **In the browser:** a two-pane editor (source + live preview) with cursors and presence.
 - 💾 **On your disk:** a real `.md` file. Open it in Obsidian or VS Code and type, changes flow to everyone.
@@ -45,7 +45,7 @@ flowchart LR
 
 ## Why it's different
 
-| | Lockstep | HackMD / Notion / Loop |
+| | Markdown Mirror | HackMD / Notion / Loop |
 |---|---|---|
 | Doc is a real file on disk | ✅ | ❌ |
 | Editable in Obsidian / VS Code | ✅ | ❌ |
@@ -53,7 +53,7 @@ flowchart LR
 | Real-time, conflict-free | ✅ | ✅ |
 | No account or install to read | ✅ (share link) | ⚠️ |
 
-The hard, differentiating part is the **bridge**: it keeps a real file and the live room in lockstep both ways, without echo loops, and writes the file atomically so Obsidian never reads a half-written doc.
+The hard, differentiating part is the **bridge**: it mirrors a real file and the live room both ways, without echo loops, and writes the file atomically so Obsidian never reads a half-written doc.
 
 ## One edit, both directions
 
