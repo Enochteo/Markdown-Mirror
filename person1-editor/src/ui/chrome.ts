@@ -64,7 +64,7 @@ export function buildTopbar(opts: TopbarOptions): ChromeTopbar {
   actions.appendChild(themeBtn);
 
   const share = el("button", "btn btn-primary");
-  share.innerHTML = `${icon("share", 16)} Share`;
+  share.innerHTML = `${icon("share", 16)} Share your file`;
   share.addEventListener("click", () => openShareDialog());
   actions.appendChild(share);
 

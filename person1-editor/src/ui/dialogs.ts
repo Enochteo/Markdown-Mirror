@@ -1,144 +1,103 @@
 // Share + Help dialogs. The Share dialog renders the three real collaboration
 // modes (defined once in app/collaborate.ts) so the home explainer and this
-// dialog never drift: edit in the browser, send a read-only view, or sync to
-// disk. It also builds the exact links to send for the first two modes.
+// dialog never drift: an editable link, a read-only link, or syncing the file to
+// someone else's disk. Each mode names the port to forward and shows an example
+// of the link to send, so there is nothing to paste-then-copy.
 
-import { ROOM_URL, ROOM_NAME, DEFAULT_ROOM_NAME } from "../config";
 import { icon } from "../app/icons";
-import { COLLAB_MODES, type CollabMode } from "../app/collaborate";
-import { el, openModal, toast } from "./widgets";
+import {
+  COLLAB_MODES,
+  OPEN_PORTS_STEP,
+  SHARE_WARNING,
+  type CollabMode,
+} from "../app/collaborate";
+import { el, openModal } from "./widgets";
 
-function httpBase(): string {
-  // The room relay and the /read page share one origin. Convert ws(s) -> http(s).
-  return ROOM_URL.replace(/^ws/, "http").replace(/\/$/, "");
-}
-
-// True when the page is open on this machine (localhost), so the host still needs
-// to forward ports before any link is shareable.
-function isLocalPage(): boolean {
-  if (typeof window === "undefined") return true;
-  const h = window.location.hostname;
-  return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
-}
-
-function roomSuffix(): string {
-  return ROOM_NAME === DEFAULT_ROOM_NAME ? "" : `?room=${ROOM_NAME}`;
-}
-
-// The read-only link. On localhost we can't know the forwarded host, so we show a
-// placeholder the host replaces with their forwarded 1234 link.
-function readLink(): string {
-  if (!isLocalPage()) return `${httpBase()}/read${roomSuffix()}`;
-  return `https://<your-forwarded-1234-link>/read${roomSuffix()}`;
-}
-
-// The link a teammate opens to edit in their browser. When already on a forwarded
-// or LAN address we can hand back the exact URL; on localhost we show a
-// placeholder the host replaces with their forwarded 5173 link.
-function teammateEditorLink(forwarded?: string): string {
-  const suffix = roomSuffix();
-  const base =
-    forwarded && forwarded.trim()
-      ? forwarded.trim().replace(/\/+$/, "")
-      : !isLocalPage()
-      ? window.location.origin
-      : "https://<your-forwarded-5173-link>";
-  return `${base}/${suffix}`;
-}
-
-function copyRow(label: string, value: string): HTMLElement {
-  const row = el("div", "form-block");
-  row.innerHTML = `<span class="field-label">${label}</span>`;
-  const box = el("div", "preview-row");
-  box.style.justifyContent = "space-between";
-  const code = el("code", "", value);
-  code.style.fontSize = "12.5px";
-  code.style.wordBreak = "break-all";
-  const btn = el("button", "btn btn-ghost");
-  btn.innerHTML = `${icon("copy", 16)} Copy`;
-  btn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(code.textContent ?? value);
-      toast(`${label} copied`);
-    } catch {
-      toast("Copy failed — select and copy manually", "x");
-    }
-  });
-  box.append(code, btn);
-  row.appendChild(box);
+// One example of the link to send / paste, shown with <> placeholders.
+function exampleRow(example: string): HTMLElement {
+  const row = el("div", "collab-example");
+  row.innerHTML = `<span class="ce-label">Example</span>`;
+  const code = el("code", "", example);
+  row.appendChild(code);
   return row;
 }
 
-// Render one collaboration mode as a collapsible section: header (icon + title +
-// summary), numbered steps, and any link-building extras for that mode.
-function modeSection(mode: CollabMode, open: boolean): HTMLElement {
-  const sec = el("details", "collab-section");
-  if (open) sec.setAttribute("open", "");
+// Render one collaboration mode as a flat section: header (icon + title +
+// summary), numbered steps, and an example link.
+function modeSection(mode: CollabMode): HTMLElement {
+  const sec = el("div", "collab-section");
 
-  const sum = el("summary", "collab-summary");
-  sum.innerHTML = `
+  const head = el("div", "collab-head");
+  head.innerHTML = `
     <span class="cm-ic">${icon(mode.icon, 18)}</span>
     <span class="cm-text">
       <span class="cm-title">${mode.title}</span>
       <span class="cm-sub">${mode.summary}</span>
     </span>
-    <span class="cm-chev">${icon("chevron", 16)}</span>
   `;
-  sec.appendChild(sum);
+  sec.appendChild(head);
 
-  const body = el("div", "collab-body");
   const ol = el("ol", "collab-steps");
   mode.steps.forEach((s) => {
     const li = el("li");
     li.innerHTML = s;
     ol.appendChild(li);
   });
-  body.appendChild(ol);
+  sec.appendChild(ol);
 
-  if (mode.id === "edit-browser") {
-    const input = el("input", "text-input") as HTMLInputElement;
-    input.placeholder = "Paste your forwarded 5173 link";
-    input.style.margin = "4px 0 10px";
-    body.appendChild(input);
-    const linkRow = copyRow("Send this link", teammateEditorLink());
-    body.appendChild(linkRow);
-    const linkCode = linkRow.querySelector("code")!;
-    input.addEventListener("input", () => {
-      linkCode.textContent = teammateEditorLink(input.value);
-    });
-  } else if (mode.id === "read-only") {
-    body.appendChild(copyRow("Read-only link", readLink()));
-  }
-
-  sec.appendChild(body);
+  sec.appendChild(exampleRow(mode.example));
   return sec;
 }
 
 export function openShareDialog(focus?: CollabMode["id"]): void {
   const focusId = typeof focus === "string" ? focus : undefined;
 
-  const content = el("div");
+  const content = el("div", "share-dialog");
   content.innerHTML = `
-    <h3>Collaborate on spec.md</h3>
-    <p class="modal-sub">Everything is private on your machine until you forward a
-    port in VS Code. Pick how someone else joins.</p>
+    <h3>Share your file</h3>
+    <p class="modal-sub">Pick how someone else opens <b>spec.md</b> while you host it.</p>
   `;
 
-  const wrap = el("div", "collab-list");
-  // Editable-first; if a mode was requested, open just that one, else open the first.
-  COLLAB_MODES.forEach((m, i) => {
-    const open = focusId ? m.id === focusId : i === 0;
-    wrap.appendChild(modeSection(m, open));
-  });
-  content.appendChild(wrap);
+  const warn = el("div", "share-warning");
+  warn.innerHTML = `${icon("bell", 16)}<span>${SHARE_WARNING}</span>`;
+  content.appendChild(warn);
+
+  // The two browser-link modes share one "open the Ports view" instruction.
+  const linkModes = COLLAB_MODES.filter((m) => m.id !== "local-file");
+  const diskMode = COLLAB_MODES.find((m) => m.id === "local-file");
+
+  const linkGroup = el("div", "collab-group");
+  const ports = el("div", "collab-ports");
+  ports.innerHTML = OPEN_PORTS_STEP;
+  linkGroup.appendChild(ports);
+  linkModes.forEach((m) => linkGroup.appendChild(modeSection(m)));
+  content.appendChild(linkGroup);
+
+  if (diskMode) {
+    const diskGroup = el("div", "collab-group");
+    diskGroup.appendChild(modeSection(diskMode));
+    content.appendChild(diskGroup);
+  }
 
   const actions = el("div", "modal-actions");
   const done = el("button", "btn btn-primary", "Done");
   actions.appendChild(done);
   content.appendChild(actions);
 
-  const close = openModal(content);
+  const close = openModal(content, { wide: true });
   done.addEventListener("click", close);
+
+  // If opened from a specific home mode, scroll it into view and highlight it.
+  if (focusId) {
+    const idx = COLLAB_MODES.findIndex((m) => m.id === focusId);
+    const target = content.querySelectorAll<HTMLElement>(".collab-section")[
+      focusId === "local-file" ? linkModes.length : Math.min(idx, linkModes.length - 1)
+    ];
+    if (target) {
+      target.classList.add("is-focus");
+      target.scrollIntoView({ block: "nearest" });
+    }
+  }
 }
 
 export function openHelpDialog(): void {

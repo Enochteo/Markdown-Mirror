@@ -93,9 +93,12 @@ export function toast(message: string, iconName = "check"): void {
 }
 
 /** Generic modal. Returns a close() function. */
-export function openModal(content: HTMLElement): () => void {
+export function openModal(
+  content: HTMLElement,
+  opts: { wide?: boolean } = {}
+): () => void {
   const backdrop = el("div", "modal-backdrop");
-  const modal = el("div", "modal");
+  const modal = el("div", "modal" + (opts.wide ? " modal-wide" : ""));
   modal.appendChild(content);
   backdrop.appendChild(modal);
   document.body.appendChild(backdrop);

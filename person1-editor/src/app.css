@@ -595,51 +595,68 @@ button {
   color: var(--accent);
 }
 
-/* Share dialog: the same modes as a collapsible accordion */
-.collab-list {
+/* Share dialog: warning, grouped flat sections, and example links */
+.share-warning {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
-  margin: 4px 0 6px;
+  padding: 11px 13px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 4px 0 16px;
 }
-.collab-section {
+.share-warning svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--danger);
+}
+.collab-group {
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  overflow: hidden;
   background: var(--surface);
+  padding: 14px 16px;
+  margin-bottom: 14px;
 }
-.collab-section[open] {
-  border-color: var(--accent);
+.collab-ports {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
 }
-.collab-summary {
+.collab-ports b {
+  color: var(--text);
+  font-weight: 600;
+}
+.collab-section {
+  padding: 14px 0 4px;
+}
+.collab-section + .collab-section {
+  border-top: 1px solid var(--border);
+}
+.collab-section.is-focus {
+  background: var(--accent-soft);
+  border-radius: var(--r-sm);
+  padding: 12px;
+  margin: 6px 0;
+}
+.collab-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  cursor: pointer;
-  list-style: none;
-}
-.collab-summary::-webkit-details-marker {
-  display: none;
-}
-.collab-summary .cm-chev {
-  flex: none;
-  color: var(--faint);
-  transition: transform 0.15s ease;
-}
-.collab-section[open] .cm-chev {
-  transform: rotate(90deg);
-  color: var(--accent);
-}
-.collab-body {
-  padding: 2px 16px 16px 16px;
+  margin-bottom: 8px;
 }
 .collab-steps {
-  margin: 0 0 4px;
-  padding-left: 20px;
+  margin: 0 0 10px;
+  padding-left: 32px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 .collab-steps li {
   font-size: 13px;
@@ -650,7 +667,28 @@ button {
   color: var(--text);
   font-weight: 600;
 }
-
+.collab-example {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  margin-left: 32px;
+}
+.collab-example .ce-label {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.collab-example code {
+  font-size: 12.5px;
+  word-break: break-all;
+  color: var(--text);
+}
 
 .dash-grid {
   display: grid;
@@ -1292,6 +1330,9 @@ button {
   border: 1px solid var(--border);
   padding: 24px;
   animation: popIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.modal.modal-wide {
+  max-width: 640px;
 }
 @keyframes popIn {
   from { opacity: 0; transform: scale(0.94) translateY(10px); }
