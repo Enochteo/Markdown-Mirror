@@ -13,7 +13,7 @@ import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { getIdentity } from "../app/identity";
 import { navigate } from "../app/router";
-import { buildRail, buildTopbar, breadcrumbEl } from "../ui/chrome";
+import { buildTopbar, breadcrumbEl } from "../ui/chrome";
 import { openShareDialog } from "../ui/dialogs";
 import { el, avatarEl } from "../ui/widgets";
 
@@ -22,7 +22,6 @@ export function renderDashboard(root: HTMLElement): () => void {
   const firstName = id ? id.name.split(/\s+/)[0] : "there";
 
   const shell = el("div", "shell fade-in");
-  const rail = buildRail("home");
 
   const mainCol = el("div", "main-col");
   const topbar = buildTopbar({ breadcrumb: breadcrumbEl(APP_NAME) });
@@ -32,7 +31,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   canvas.appendChild(page);
 
   mainCol.append(topbar.el, canvas);
-  shell.append(rail, mainCol);
+  shell.append(mainCol);
   root.appendChild(shell);
 
   // --- Hero ----------------------------------------------------------------

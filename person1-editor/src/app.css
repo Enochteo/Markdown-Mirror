@@ -306,7 +306,7 @@ button {
 }
 
 /* =========================================================================
-   App chrome: left rail + topbar
+   App chrome: top bar
    ========================================================================= */
 .shell {
   flex: 1;
@@ -314,87 +314,29 @@ button {
   min-height: 0;
 }
 
-.rail {
-  width: var(--rail-w);
+.topbar-brand {
+  width: 36px;
+  height: 36px;
   flex: none;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 14px 0;
-  gap: 6px;
-  z-index: 4;
-}
-.rail-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: var(--brand-grad);
-  display: grid;
-  place-items: center;
-  color: #fff;
-  margin-bottom: 10px;
-  box-shadow: 0 6px 16px var(--accent-ring);
-}
-.rail-logo svg {
-  width: 22px;
-  height: 22px;
-}
-.rail-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
   border: none;
-  background: transparent;
-  color: var(--muted);
+  border-radius: 10px;
+  background: var(--brand-grad);
+  color: #fff;
   display: grid;
   place-items: center;
   cursor: pointer;
-  position: relative;
-  transition: background 0.15s ease, color 0.15s ease;
+  box-shadow: 0 4px 12px var(--accent-ring);
+  transition: transform 0.08s ease, filter 0.15s ease;
 }
-.rail-btn svg {
-  width: 21px;
-  height: 21px;
+.topbar-brand:hover {
+  filter: brightness(1.06);
 }
-.rail-btn:hover {
-  background: var(--surface-3);
-  color: var(--text);
+.topbar-brand:active {
+  transform: translateY(1px) scale(0.98);
 }
-.rail-btn.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.rail-btn.active::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 22px;
-  border-radius: 3px;
-  background: var(--accent);
-}
-.rail-btn[data-tip]:hover::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 52px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--text);
-  color: var(--surface);
-  padding: 5px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  z-index: 20;
-  box-shadow: var(--shadow-md);
-}
-.rail-spacer {
-  flex: 1;
+.topbar-brand svg {
+  width: 20px;
+  height: 20px;
 }
 
 .main-col {
@@ -424,9 +366,23 @@ button {
   font-weight: 600;
   min-width: 0;
 }
-.breadcrumb .crumb-muted {
+.breadcrumb .crumb-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
   color: var(--muted);
   font-weight: 500;
+  font-size: 14px;
+}
+.breadcrumb .crumb-link:hover {
+  color: var(--text);
+}
+.breadcrumb .crumb-rest {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .breadcrumb .crumb-sep {
   color: var(--faint);

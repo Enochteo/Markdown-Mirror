@@ -1,7 +1,7 @@
-// Document workspace (editor frame). Wraps the REAL collaborative editor in a
-// guided shell: left rail, contextual sidebar (files / outline / people /
-// activity), a live toolbar, and first-run coach-marks. The editor and preview
-// are bound to the same shared Y.Text the whole app uses — nothing is mocked.
+// Document editor frame. Wraps the REAL collaborative editor in a guided shell:
+// top bar, contextual sidebar (outline / people / activity), a live toolbar, and
+// first-run coach-marks. The editor and preview are bound to the same shared
+// Y.Text the whole app uses: nothing is mocked.
 
 import { EditorView } from "@codemirror/view";
 import { marked } from "marked";
@@ -19,7 +19,7 @@ import {
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { navigate } from "../app/router";
-import { buildRail, buildTopbar, breadcrumbEl } from "../ui/chrome";
+import { buildTopbar, breadcrumbEl } from "../ui/chrome";
 import { el, avatarEl } from "../ui/widgets";
 
 type SidebarTab = "files" | "outline" | "people" | "activity";
@@ -30,7 +30,6 @@ export function renderWorkspace(root: HTMLElement): () => void {
   const cleanups: Array<() => void> = [];
 
   const shell = el("div", "shell fade-in");
-  const rail = buildRail("docs");
 
   const mainCol = el("div", "main-col");
   const topbar = buildTopbar({
@@ -113,7 +112,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
 
   editorShell.append(sidebar, editorMain);
   mainCol.append(topbar.el, editorShell);
-  shell.append(rail, mainCol);
+  shell.append(mainCol);
   root.appendChild(shell);
 
   // --- Bind the REAL editor + live preview ---------------------------------

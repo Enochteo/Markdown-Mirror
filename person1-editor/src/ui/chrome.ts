@@ -1,86 +1,14 @@
-// Shared app chrome: the left activity rail and the top bar (breadcrumb,
-// live presence avatars, connection status, share, theme). Used by both the
-// dashboard and the editor frame so navigation feels consistent.
+// Shared top bar: brand/home, breadcrumb, live presence avatars, connection pill,
+// help, theme, and Share. There is no separate left rail: a single-document app
+// needs no section navigation, so these controls live in one bar used by both the
+// home page and the editor frame.
 
 import { icon } from "../app/icons";
 import { navigate } from "../app/router";
 import { onPresenceChange } from "../app/presence";
-import { getIdentity } from "../app/identity";
 import { toggleTheme, getTheme } from "./theme";
-import { el, presenceStack, connectionPill, avatarEl } from "./widgets";
+import { el, presenceStack, connectionPill } from "./widgets";
 import { openShareDialog, openHelpDialog } from "./dialogs";
-
-export type RailKey = "home" | "docs" | "activity" | "people" | "help";
-
-interface RailItem {
-  key: RailKey;
-  ic: string;
-  tip: string;
-  action: () => void;
-}
-
-export function buildRail(active: RailKey): HTMLElement {
-  const rail = el("aside", "rail");
-
-  const logo = el("button", "rail-logo");
-  logo.innerHTML = icon("logo", 22);
-  logo.title = "Home";
-  logo.addEventListener("click", () => navigate("dashboard"));
-  rail.appendChild(logo);
-
-  const items: RailItem[] = [
-    { key: "home", ic: "home", tip: "Home", action: () => navigate("dashboard") },
-    { key: "docs", ic: "docs", tip: "Document", action: () => navigate("editor") },
-    {
-      key: "activity",
-      ic: "activity",
-      tip: "Activity",
-      action: () => navigate("dashboard"),
-    },
-    { key: "people", ic: "people", tip: "Collaborators", action: () => navigate("dashboard") },
-  ];
-
-  items.forEach((it) => {
-    const b = el("button", "rail-btn" + (active === it.key ? " active" : ""));
-    b.innerHTML = icon(it.ic, 21);
-    b.dataset.tip = it.tip;
-    b.addEventListener("click", it.action);
-    rail.appendChild(b);
-  });
-
-  rail.appendChild(el("div", "rail-spacer"));
-
-  const help = el("button", "rail-btn" + (active === "help" ? " active" : ""));
-  help.innerHTML = icon("help", 21);
-  help.dataset.tip = "How it works";
-  help.addEventListener("click", openHelpDialog);
-  rail.appendChild(help);
-
-  const themeBtn = el("button", "rail-btn");
-  const renderThemeIcon = () =>
-    (themeBtn.innerHTML = icon(getTheme() === "dark" ? "sun" : "moon", 21));
-  renderThemeIcon();
-  themeBtn.dataset.tip = "Toggle theme";
-  themeBtn.addEventListener("click", () => {
-    toggleTheme();
-    renderThemeIcon();
-  });
-  rail.appendChild(themeBtn);
-
-  // Self avatar at the bottom.
-  const id = getIdentity();
-  if (id) {
-    const me = avatarEl(
-      { clientId: -1, name: id.name, color: id.color, emoji: id.emoji, isSelf: true },
-      36
-    );
-    me.style.marginTop = "8px";
-    me.style.cursor = "default";
-    rail.appendChild(me);
-  }
-
-  return rail;
-}
 
 interface TopbarOptions {
   breadcrumb: HTMLElement;
@@ -94,6 +22,14 @@ export interface ChromeTopbar {
 
 export function buildTopbar(opts: TopbarOptions): ChromeTopbar {
   const bar = el("header", "topbar");
+
+  // Brand doubles as the "home" affordance (replaces the old left-rail logo).
+  const brand = el("button", "topbar-brand");
+  brand.innerHTML = icon("logo", 20);
+  brand.title = "Home";
+  brand.addEventListener("click", () => navigate("dashboard"));
+  bar.appendChild(brand);
+
   bar.appendChild(opts.breadcrumb);
   bar.appendChild(el("div", "topbar-spacer"));
 
@@ -110,6 +46,23 @@ export function buildTopbar(opts: TopbarOptions): ChromeTopbar {
 
   (opts.trailing ?? []).forEach((node) => actions.appendChild(node));
 
+  const help = el("button", "btn btn-icon");
+  help.innerHTML = icon("help", 18);
+  help.title = "How it works";
+  help.addEventListener("click", openHelpDialog);
+  actions.appendChild(help);
+
+  const themeBtn = el("button", "btn btn-icon");
+  const renderThemeIcon = () =>
+    (themeBtn.innerHTML = icon(getTheme() === "dark" ? "sun" : "moon", 18));
+  renderThemeIcon();
+  themeBtn.title = "Toggle theme";
+  themeBtn.addEventListener("click", () => {
+    toggleTheme();
+    renderThemeIcon();
+  });
+  actions.appendChild(themeBtn);
+
   const share = el("button", "btn btn-primary");
   share.innerHTML = `${icon("share", 16)} Share`;
   share.addEventListener("click", openShareDialog);
@@ -120,16 +73,20 @@ export function buildTopbar(opts: TopbarOptions): ChromeTopbar {
   return { el: bar, destroy: () => unsub() };
 }
 
-/** Build a breadcrumb element: app name / [doc]. */
+/** Build a breadcrumb element: app name / [doc]. The app name links home. */
 export function breadcrumbEl(
-  workspace: string,
+  appName: string,
   doc?: { title: string; emoji: string }
 ): HTMLElement {
   const bc = el("div", "breadcrumb");
-  bc.innerHTML = `<span class="crumb-muted">${workspace}</span>`;
+  const home = el("button", "crumb-link", appName);
+  home.addEventListener("click", () => navigate("dashboard"));
+  bc.appendChild(home);
   if (doc) {
-    bc.innerHTML += `<span class="crumb-sep">${icon("chevron", 14)}</span>
+    const rest = el("span", "crumb-rest");
+    rest.innerHTML = `<span class="crumb-sep">${icon("chevron", 14)}</span>
       <span class="crumb-doc">${doc.emoji} ${doc.title}</span>`;
+    bc.appendChild(rest);
   }
   return bc;
 }
