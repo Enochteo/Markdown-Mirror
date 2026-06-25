@@ -50,6 +50,25 @@ The older server that used to ship *inside* `y-websocket` was **removed** in
 `y-websocket` v3 (so `npx y-websocket` no longer works). That's why we don't just
 run the bundled one.
 
+## y-websocket v2 (editor) vs v3 (bridge/server) — fine to mix
+
+The lanes are on different `y-websocket` majors and **that's OK**:
+
+- Bridge + server: `y-websocket@3`
+- Person 1's editor (`person1-editor/`): `y-websocket@2`
+
+They interoperate because **the wire protocol is the same** — both ride on
+**yjs v13** + `y-protocols` sync. The v2->v3 change was about the *package* (the
+bundled server was removed; ESM-only), not the sync format, and the client
+`WebsocketProvider` API the editor uses (`new WebsocketProvider(url, room, doc)`,
+`provider.on('status', e => e.status)`, `provider.wsconnected`, `provider.awareness`)
+is identical in v3 (verified against the installed v3 source).
+
+So: the editor on v2 connects to the v3 server with no problems. Bumping the editor
+to v3 is **safe but optional** (it's Person 1's lane; would need a re-`npm install`
+and retest). The only thing that would actually break cross-lane sync is a **yjs**
+major mismatch (v13 vs v14), not a `y-websocket` major mismatch.
+
 ## Testing gotcha: same-process clients bypass the server
 
 `y-websocket` also syncs clients in the **same Node process** via an in-memory
