@@ -5,24 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Empty favicon to avoid a 404 in the console during the demo. -->
     <link rel="icon" href="data:," />
-    <title>Collaborative Markdown Workspace - Editor</title>
+    <title>Collaborative Markdown Workspace</title>
   </head>
   <body>
-    <header>
-      <strong>Collaborative Markdown</strong>
-      <span id="room-info"></span>
-      <span id="status" class="status">connecting</span>
-    </header>
-    <main class="split">
-      <section class="pane">
-        <div class="pane-title">Markdown</div>
-        <div id="editor" class="editor"></div>
-      </section>
-      <section class="pane">
-        <div class="pane-title">Preview</div>
-        <div id="preview" class="preview"></div>
-      </section>
-    </main>
+    <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

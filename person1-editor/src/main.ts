@@ -1,29 +1,58 @@
-// App entry point: builds the split view and shows connection status.
+// App entry point. Boots the guided shell (landing → dashboard → editor) around
+// the existing collaboration engine. The editor, preview, Yjs room, and config
+// are untouched and imported as-is; this file only orchestrates navigation.
 
 import "./styles.css";
-import { createEditor } from "./editor";
-import { createPreview } from "./preview";
-import { provider } from "./yjsRoom";
-import { ROOM_URL, ROOM_NAME, IS_LOCAL_DEV_FALLBACK, USER_NAME } from "./config";
+import "./app.css";
 
-const editorPane = document.querySelector<HTMLDivElement>("#editor")!;
-const previewPane = document.querySelector<HTMLDivElement>("#preview")!;
-const statusEl = document.querySelector<HTMLSpanElement>("#status")!;
-const roomInfoEl = document.querySelector<HTMLSpanElement>("#room-info")!;
+import { initTheme } from "./ui/theme";
+import { applyIdentityToAwareness, hasIdentity } from "./app/identity";
+import { parseRoute, navigate, onRoute, type RouteName } from "./app/router";
+import { renderLanding } from "./views/landing";
+import { renderDashboard } from "./views/dashboard";
+import { renderWorkspace } from "./views/workspace";
 
-// Build the two panes.
-createEditor(editorPane);
-createPreview(previewPane);
+const app = document.querySelector<HTMLDivElement>("#app")!;
 
-// Show which room/user we are, and flag the local dev fallback clearly.
-roomInfoEl.textContent =
-  `room "${ROOM_NAME}" as ${USER_NAME} ` +
-  (IS_LOCAL_DEV_FALLBACK ? `(LOCAL DEV: ${ROOM_URL})` : `(${ROOM_URL})`);
+initTheme();
+// Reflect the saved identity in the real Yjs awareness so presence + live
+// cursors show the right person from the very first frame.
+applyIdentityToAwareness();
 
-// Simple connection status indicator in the header.
-const setStatus = (s: string) => {
-  statusEl.textContent = s;
-  statusEl.dataset.state = s;
-};
-setStatus(provider.wsconnected ? "connected" : "connecting");
-provider.on("status", (event: { status: string }) => setStatus(event.status));
+let cleanup: (() => void) | null = null;
+
+// Decide which screen to show, enforcing the onboarding gate: you need an
+// identity before entering the workspace.
+function resolveRoute(): RouteName {
+  const route = parseRoute();
+  if (!hasIdentity()) return "welcome";
+  if (route === "welcome") return "dashboard";
+  return route;
+}
+
+function mount(): void {
+  const route = resolveRoute();
+  // Keep the URL honest if we redirected.
+  if (route !== parseRoute()) {
+    navigate(route);
+    return; // hashchange will re-trigger mount()
+  }
+
+  cleanup?.();
+  cleanup = null;
+  app.replaceChildren();
+
+  if (route === "welcome") cleanup = renderLanding(app);
+  else if (route === "dashboard") cleanup = renderDashboard(app);
+  else cleanup = renderWorkspace(app);
+}
+
+onRoute(mount);
+
+// First paint: if there's no hash yet, send the user to the right place.
+if (!window.location.hash) {
+  navigate(hasIdentity() ? "dashboard" : "welcome");
+} else {
+  mount();
+}
+
