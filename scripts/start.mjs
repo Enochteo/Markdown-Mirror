@@ -33,6 +33,7 @@ let shuttingDown = false;
 
 function pipeWithLabel(stream, label) {
   const selfPrefix = `[${label}] `;
+  const hide = label === 'editor' ? isVerboseEditorNoise : () => false;
   let buf = '';
   stream.setEncoding('utf8');
   stream.on('data', (chunk) => {
@@ -41,14 +42,31 @@ function pipeWithLabel(stream, label) {
     buf = lines.pop() ?? '';
     for (const line of lines) {
       const clean = line.startsWith(selfPrefix) ? line.slice(selfPrefix.length) : line;
+      if (hide(clean)) continue;
       console.log(`${tag(label)} ${clean}`);
     }
   });
-  stream.on('end', () => buf && console.log(`${tag(label)} ${buf.startsWith(selfPrefix) ? buf.slice(selfPrefix.length) : buf}`));
+  stream.on('end', () => {
+    if (!buf) return;
+    const clean = buf.startsWith(selfPrefix) ? buf.slice(selfPrefix.length) : buf;
+    if (!hide(clean)) console.log(`${tag(label)} ${clean}`);
+  });
 }
 
-function startNode(label, scriptPath, extraEnv = {}, cwd = repoRoot) {
-  const child = spawn(process.execPath, [scriptPath], {
+// Vite's startup banner (version, "ready in", Local/Network URLs, help hint) is
+// noise next to the launcher's own summary, so it's hidden. Errors still show.
+function isVerboseEditorNoise(line) {
+  const t = line.replace(/\x1b\[[0-9;]*m/g, '').trim();
+  if (t === '') return true;
+  if (/^VITE v/i.test(t)) return true;
+  if (/\bready in\b/i.test(t)) return true;
+  if (t.startsWith('➜')) return true;
+  if (/press h \+ enter/i.test(t)) return true;
+  return false;
+}
+
+function startNode(label, scriptPath, extraEnv = {}, cwd = repoRoot, args = []) {
+  const child = spawn(process.execPath, [scriptPath, ...args], {
     cwd,
     env: { ...process.env, ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -179,20 +197,24 @@ function printHostSummary(file, editorStarted) {
   console.log(`\n${rule}`);
   console.log(`  Hosting "${file}" in room "${ROOM_NAME}"`);
   console.log(rule);
-  console.log('  Running now:');
-  console.log(`    • Room server  ${LOCAL_WS}            relays edits`);
-  console.log(`    • Read / share http://localhost:${SHARE_PORT}/read    read-only, sanitized`);
-  console.log(`    • Health       http://localhost:${SHARE_PORT}/health`);
-  console.log(`    • Bridge       ${file} ⇄ room          your file is live both ways`);
   if (editorStarted) {
-    console.log(`    • Editor       http://localhost:5173        full two-pane editor`);
+    console.log('  Open the editor in your browser:');
+    console.log('      \x1b[1mhttp://localhost:5173\x1b[0m');
+    console.log('');
+  }
+  console.log('  Also running (you don\'t need to open these):');
+  console.log(`    • Room server  ${LOCAL_WS}        relays edits between everyone`);
+  console.log(`    • Read-only    http://localhost:${SHARE_PORT}/read    shareable view page`);
+  console.log(`    • Health       http://localhost:${SHARE_PORT}/health`);
+  console.log(`    • Bridge       ${file} ⇄ room       your file syncs both ways`);
+  if (!editorStarted) {
+    console.log('    (Editor not started. Re-run and choose Yes to use the browser editor.)');
   }
   console.log('');
-  console.log('  Share this doc (VS Code port forwarding):');
-  console.log(`    1. Ctrl+\` → Ports tab → Forward a Port → ${SHARE_PORT}`);
-  console.log('    2. Right-click the row → Port Visibility → Public');
-  console.log('    3. Copy the https://… URL. The read link is that URL + /read.');
-  console.log('       Joiners paste the same URL into this launcher\'s Join flow.');
+  console.log('  To let teammates join (optional), forward a port in VS Code:');
+  console.log(`    1. Ctrl+\` → Ports tab → Forward a Port → ${SHARE_PORT} (also 5173 for the editor)`);
+  console.log('    2. Right-click each row → Port Visibility → Public');
+  console.log('    3. Share the https://… link. The in-app Share button builds the exact one.');
   console.log('');
   console.log('  Press Ctrl+C to stop everything.');
   console.log(`${rule}\n`);
@@ -243,7 +265,7 @@ async function runHost(io) {
   let editorStarted = false;
   if (wantEditor) {
     if (existsSync(viteBin)) {
-      startNode('editor', viteBin, { VITE_ROOM_URL: LOCAL_WS }, editorDir);
+      startNode('editor', viteBin, { VITE_ROOM_URL: LOCAL_WS }, editorDir, ['--logLevel', 'warn']);
       editorStarted = true;
     } else {
       console.log(
