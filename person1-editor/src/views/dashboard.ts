@@ -6,6 +6,7 @@ import { icon } from "../app/icons";
 import {
   APP_NAME,
   listDocuments,
+  createDocument,
   currentDocStats,
   type DocMeta,
 } from "../app/documents";
@@ -14,10 +15,13 @@ import { COLLAB_MODES } from "../app/collaborate";
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { getIdentity } from "../app/identity";
-import { navigate } from "../app/router";
+import { navigate, openRoom, openDefaultRoom } from "../app/router";
+import { onRegistryChange } from "../app/registry";
 import { buildTopbar, breadcrumbEl } from "../ui/chrome";
 import { openShareDialog } from "../ui/dialogs";
-import { el, avatarEl } from "../ui/widgets";
+import { el, avatarEl, openModal, toast } from "../ui/widgets";
+
+const DOC_EMOJIS = ["📄", "📝", "📋", "🗒️", "📓", "🧭", "✅", "💡"];
 
 export function renderDashboard(root: HTMLElement): () => void {
   const id = getIdentity();
@@ -67,6 +71,20 @@ export function renderDashboard(root: HTMLElement): () => void {
   const docGrid = el("div", "doc-grid");
   left.appendChild(docGrid);
 
+  // Workspace documents: extra collaborative rooms (browser/room only, not on disk).
+  const wsDocs = el("div");
+  wsDocs.style.marginTop = "28px";
+  wsDocs.innerHTML = `<div class="section-title">${icon("layers")} Workspace documents</div>`;
+  const wsIntro = el("div", "collab-intro");
+  wsIntro.innerHTML = `Spin up extra collaborative docs for scratch notes and side
+    specs. They sync live with anyone you invite, but unlike <b>${escapeHtml(
+      DOC_NAME
+    )}</b> they live in the room and your browser — they're not saved to disk.`;
+  wsDocs.appendChild(wsIntro);
+  const wsGrid = el("div", "doc-grid");
+  wsDocs.appendChild(wsGrid);
+  left.appendChild(wsDocs);
+
   const collab = el("div");
   collab.style.marginTop = "28px";
   collab.innerHTML = `<div class="section-title">${icon("share")} Get others collaborating</div>`;
@@ -114,12 +132,29 @@ export function renderDashboard(root: HTMLElement): () => void {
 
   grid.appendChild(right);
 
-  // --- Render the document card --------------------------------------------
-  const renderDocs = () => {
-    docGrid.replaceChildren();
-    listDocuments().forEach((doc) => docGrid.appendChild(docCard(doc, stats)));
+  // --- Render the spec.md document card ------------------------------------
+  docGrid.replaceChildren();
+  listDocuments()
+    .filter((d) => d.fileBacked)
+    .forEach((doc) => docGrid.appendChild(docCard(doc, stats)));
+
+  // --- Render the Workspace documents grid (live with the shared registry) --
+  const renderWorkspaceDocs = () => {
+    wsGrid.replaceChildren();
+    listDocuments()
+      .filter((d) => !d.fileBacked)
+      .forEach((doc) => wsGrid.appendChild(docCard(doc, stats)));
+    const add = el("button", "doc-card new-doc");
+    add.innerHTML = `<span class="plus-circle">${icon(
+      "plus",
+      20
+    )}</span><b>New document</b><span style="font-size:12px">Starts a fresh live room</span>`;
+    add.addEventListener("click", () => openNewDocDialog());
+    wsGrid.appendChild(add);
   };
-  renderDocs();
+  renderWorkspaceDocs();
+  // Re-render when the shared registry syncs, so docs others created appear.
+  const unsubRegistry = onRegistryChange(() => renderWorkspaceDocs());
 
   // --- Live presence -------------------------------------------------------
   const unsubPresence = onPresenceChange((list) => {
@@ -134,6 +169,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   return () => {
     unsubPresence();
     unsubActivity();
+    unsubRegistry();
     topbar.destroy();
     shell.remove();
   };
@@ -149,7 +185,7 @@ function docCard(
     : `<span class="chip">${icon("globe", 12)} live room</span>`;
   const meta = doc.fileBacked
     ? `${stats.words.toLocaleString()} words · synced`
-    : "New collaborative room";
+    : "Live room · not on disk";
   card.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
       <span class="doc-emoji">${doc.emoji}</span>
@@ -158,7 +194,10 @@ function docCard(
     <div class="doc-title">${escapeHtml(doc.title)}</div>
     <div class="doc-meta">${meta}</div>
   `;
-  card.addEventListener("click", () => navigate("editor"));
+  card.addEventListener("click", () => {
+    if (doc.fileBacked) openDefaultRoom("editor");
+    else openRoom(doc.room, "editor");
+  });
   return card;
 }
 
@@ -225,6 +264,64 @@ function renderFeed(container: HTMLElement, events: ActivityEvent[]): void {
 
 function stripActor(text: string, actor: string): string {
   return text.startsWith(actor + " ") ? text.slice(actor.length + 1) : text;
+}
+
+function openNewDocDialog(): void {
+  let chosenEmoji = DOC_EMOJIS[0];
+  const content = el("div");
+  content.innerHTML = `
+    <h3>New workspace document</h3>
+    <p class="modal-sub">Creates a brand-new live collaboration room. Anyone you
+    invite to it edits together in real time. It lives in the room and your
+    browser — it isn't saved to disk like spec.md.</p>
+    <div class="form-block">
+      <label class="field-label" for="doc-title">Title</label>
+      <input id="doc-title" class="text-input" maxlength="48" placeholder="e.g. Launch plan" autocomplete="off" />
+    </div>
+    <div class="form-block">
+      <span class="field-label">Icon</span>
+      <div class="emoji-row" id="doc-emojis"></div>
+    </div>
+  `;
+  const emojiRow = content.querySelector<HTMLDivElement>("#doc-emojis")!;
+  DOC_EMOJIS.forEach((emoji, i) => {
+    const e = el("button", "emoji-pick" + (i === 0 ? " sel" : ""), emoji);
+    e.addEventListener("click", () => {
+      chosenEmoji = emoji;
+      emojiRow.querySelectorAll(".emoji-pick").forEach((n) => n.classList.remove("sel"));
+      e.classList.add("sel");
+    });
+    emojiRow.appendChild(e);
+  });
+
+  const actions = el("div", "modal-actions");
+  const cancel = el("button", "btn", "Cancel");
+  const create = el("button", "btn btn-primary");
+  create.innerHTML = `${icon("plus", 16)} Create & open`;
+  actions.append(cancel, create);
+  content.appendChild(actions);
+
+  const close = openModal(content);
+  cancel.addEventListener("click", close);
+
+  const input = content.querySelector<HTMLInputElement>("#doc-title")!;
+  setTimeout(() => input.focus(), 50);
+  const submit = () => {
+    const title = input.value.trim();
+    if (!title) {
+      input.focus();
+      input.style.borderColor = "var(--danger)";
+      return;
+    }
+    const doc = createDocument(title, chosenEmoji);
+    toast("Document created — opening…");
+    close();
+    openRoom(doc.room, "editor");
+  };
+  create.addEventListener("click", submit);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") submit();
+  });
 }
 
 function escapeHtml(s: string): string {
