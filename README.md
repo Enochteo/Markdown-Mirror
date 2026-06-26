@@ -1,120 +1,104 @@
 # Markdown Mirror
 
-**Your Markdown file, mirrored live across every browser, disk, and AI agent.**
+A real-time collaborative Markdown editor where the document stays a real `.md` file on your disk. Edit it in the browser, in Obsidian, in VS Code, or with an AI agent, and everyone stays in sync.
 
-Real-time collaborative Markdown, except the document never gets trapped inside a web app. It stays a real `.md` file on your disk, so you (and your AI agents) keep editing it in the tools you already use, live, with everyone else.
-
-> 📸 **[Screenshot: the home dashboard with `spec.md`, presence, and live activity]** _(drop an image at `docs/dashboard.png`)_
-
----
+*(Screenshot: the home view with `spec.md`, who's online, and recent activity. Add `docs/dashboard.png`.)*
 
 ## The problem
 
-Collaborative Markdown tools make you choose between "live with my team" and "it's my file":
+Collaborative Markdown tools make you choose between editing live with your team and keeping the document as your own file:
 
-- **HackMD, Notion, Loop:** great real-time editing, but the doc is locked inside their app. You can't open it in Obsidian or VS Code, and an AI agent can't touch it.
-- **A plain `.md` file:** yours to edit anywhere, but the moment two people open it you get conflicts and "who has the latest copy?".
+- HackMD, Notion, and Loop are good at real-time editing, but the document is locked inside their app. You can't open it in Obsidian or VS Code, and an AI agent can't touch it.
+- A plain `.md` file is yours to edit anywhere, but the moment two people open it you get conflicts and stale copies.
 
-You shouldn't have to pick.
+Markdown Mirror gives you both at once: the live, shared editing, and a real file that is still yours.
 
-## What Markdown Mirror does
+## How it works
 
-Markdown Mirror keeps one Markdown document mirrored live in three places at once, always in sync:
+One Markdown document is mirrored, live, in three places at the same time:
 
-- ✍️ **In the browser:** a two-pane editor (source + live preview) with cursors and presence.
-- 💾 **On your disk:** a real `.md` file. Open it in Obsidian or VS Code and type, changes flow to everyone.
-- 🤖 **For AI agents:** point an agent at the file and it collaborates like any other teammate.
+- In the browser: a two-pane editor (Markdown source on the left, live preview on the right) with cursors and presence.
+- On disk: a real `.md` file. Open it in Obsidian or VS Code and type, and the change reaches everyone.
+- For AI agents: point an agent at the file and it edits alongside everyone else.
 
-No conflict files, no lock-in, no "export to share". Edits merge automatically (CRDT), and the file on disk is always the real thing.
+Edits merge automatically through a CRDT, so there are no conflict files, and the file on disk is always the real document.
 
 ```mermaid
 flowchart LR
-    subgraph YOURS["Lives on your machine"]
-      FILE["📄 spec.md<br/>(a real file)"]
-      OBS["Obsidian / VS Code / AI agent"]
+    subgraph LOCAL["On your machine"]
+      FILE["spec.md (a real file)"]
+      TOOLS["Obsidian / VS Code / AI agent"]
     end
-    ROOM["🌐 Shared room<br/>(live, in memory)"]
-    B1["🧑‍💻 Teammate's browser"]
-    B2["👀 Read-only viewer"]
+    ROOM["Shared room (live, in memory)"]
+    BROWSER["Teammate's browser"]
+    VIEWER["Read-only viewer"]
 
-    OBS <--> FILE
-    FILE <-->|"the bridge<br/>(both ways)"| ROOM
-    B1 <-->|"live edits"| ROOM
-    ROOM -->|"share link"| B2
+    TOOLS <--> FILE
+    FILE <-->|"the bridge, both ways"| ROOM
+    BROWSER <-->|"live edits"| ROOM
+    ROOM -->|"share link"| VIEWER
 ```
 
-## Why it's different
-
-| | Markdown Mirror | HackMD / Notion / Loop |
-|---|---|---|
-| Doc is a real file on disk | ✅ | ❌ |
-| Editable in Obsidian / VS Code | ✅ | ❌ |
-| AI agents edit it directly | ✅ | ❌ |
-| Real-time, conflict-free | ✅ | ✅ |
-| No account or install to read | ✅ (share link) | ⚠️ |
-
-The hard, differentiating part is the **bridge**: it mirrors a real file and the live room both ways, without echo loops, and writes the file atomically so Obsidian never reads a half-written doc.
-
-## One edit, both directions
+The piece that makes this work is the bridge. It mirrors the file and the room in both directions, avoids echo loops when it writes a change back, and saves the file atomically so an editor like Obsidian never reads a half-written document.
 
 ```mermaid
 sequenceDiagram
-    participant Disk as 📄 spec.md
-    participant Bridge as 🔁 bridge
-    participant Room as 🌐 room
-    participant Browser as 🧑‍💻 browser
+    participant Disk as spec.md
+    participant Bridge as bridge
+    participant Room as room
+    participant Browser as browser
 
-    Note over Disk,Browser: Edit on disk → everyone sees it
+    Note over Disk,Browser: Edit on disk, everyone sees it
     Disk->>Bridge: file changed
     Bridge->>Room: push only the diff
     Room->>Browser: live update
 
-    Note over Disk,Browser: Type in browser → written back to disk
+    Note over Disk,Browser: Type in the browser, it lands on disk
     Browser->>Room: edit
     Room->>Bridge: broadcast
-    Bridge->>Disk: atomic write (temp + rename)
+    Bridge->>Disk: atomic write (temp file, then rename)
 ```
 
-## Also: Workspace documents
+## Workspace documents
 
-Beyond the main file-backed doc, you can spin up extra **Workspace documents** right in the browser: instant collaborative scratch docs and side specs, each its own live room.
+Alongside the main file-backed document, you can create extra Workspace documents directly in the browser: quick collaborative scratch docs and side specs, each its own live room.
 
-- Click **New document**, give it a title + emoji, start typing together.
-- They sync live with anyone you invite, and appear automatically for teammates.
-- Honest by design: these live in the room and your browser only, they are **not** saved to disk like the main file.
+- Click New document, give it a title, and start typing together.
+- It syncs live with anyone you invite and shows up automatically for your teammates.
+- These live in the room and your browser only. Unlike the main document, they are not written to disk.
 
-> 📸 **[Screenshot: the "Workspace documents" section + New document dialog]** _(drop an image at `docs/workspace-docs.png`)_
+*(Screenshot: the Workspace documents section and the New document dialog. Add `docs/workspace-docs.png`.)*
 
-## Try it in 60 seconds
+## Quick start
 
 ```powershell
 npm install
 npm start
 ```
 
-`npm start` is a guided launcher. Pick **host** or **join**:
+`npm start` is a guided launcher. Choose host or join:
 
-- **Host:** choose a file to share (defaults to `spec.md`). It starts the room, the bridge, and the editor at `http://localhost:5173`. Forward port `1234` (and `5173` for browser editing) in VS Code to share.
-- **Join:** paste the host's link and pick a local file. Your file becomes a live mirror of the shared doc, ready for Obsidian, VS Code, or an AI agent.
+- Host: pick a file to share (it defaults to `spec.md`). The launcher starts the room, the bridge, and the editor at `http://localhost:5173`. To share, forward port `1234` in VS Code, and `5173` as well if you want others to edit in their browser.
+- Join: paste the host's link and pick a local file. Your file becomes a live mirror of the shared document, ready to open in Obsidian or VS Code, or hand to an AI agent.
 
-No browser-side setup to just read: open the host's `/read` link for a sanitized, view-only page.
+To just read, with no setup, open the host's `/read` link for a sanitized, view-only page.
 
 ## Under the hood
 
-- **CRDT sync:** Yjs (v13) so edits merge with no conflict files.
-- **Relay:** a tiny Yjs WebSocket server, plus a sanitized read-only `/read` page, on one port.
-- **The bridge:** loop-safe, diff-based, atomic writes. The file seeds an empty room on startup, so content is never blanked out.
-- **The contract:** room `spec-room`, body in `ydoc.getText("content")`. Extra docs use their own rooms; the bridge only ever touches the main file.
+- Sync: Yjs (v13) CRDT, so edits merge with no conflict files.
+- Server: a small Yjs WebSocket relay that also serves the read-only `/read` page, both on one port.
+- Bridge: loop-safe, diff-based, with atomic writes. On startup an empty room is seeded from the file, so content is never blanked out.
+- Contract: the room is `spec-room` and the body lives in `ydoc.getText("content")`. Workspace documents use their own rooms, and the bridge only ever touches the main file.
 
 | Command | What it does |
 |---|---|
 | `npm start` | guided launcher (host or join) |
 | `npm run server` | run the room relay only |
-| `npm run bridge` | run the file ⇄ room bridge directly |
+| `npm run bridge` | run the file-to-room bridge directly |
 | `npm run smoke` | automated round-trip check |
 
-Design notes and gotchas (why Yjs v13, how the loop guard works, why same-process tests lie) live in [`DECISIONS.md`](DECISIONS.md).
+Design notes and gotchas are in [DECISIONS.md](DECISIONS.md).
 
 ## Built with
 
-Node.js · [Yjs](https://github.com/yjs/yjs) (CRDT) · `y-websocket` · `ws` · `chokidar` · CodeMirror · Vite · TypeScript
+Node.js, Yjs, y-websocket, ws, chokidar, CodeMirror, Vite, and TypeScript.
