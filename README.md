@@ -2,7 +2,6 @@
 
 A real-time collaborative Markdown editor where the document stays a real `.md` file on your disk. Edit it in the browser, in Obsidian, in VS Code, or with an AI agent, and everyone stays in sync.
 
-*(Screenshot: the home view with `spec.md`, who's online, and recent activity. Add `docs/dashboard.png`.)*
 
 ## The problem
 
