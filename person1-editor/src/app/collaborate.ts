@@ -69,3 +69,55 @@ export const COLLAB_MODES: CollabMode[] = [
     ],
   },
 ];
+
+// --- Build the real links to send from a pasted forwarded URL --------------
+//
+// VS Code dev tunnels expose one hostname per forwarded port, in the shape
+// `https://<id>-<port>.<region>.devtunnels.ms`. The <id> and <region> are the
+// same for every port of a given tunnel — only the port segment changes — so
+// from any one forwarded link we can rebuild the links for the other ports.
+
+export interface ShareLinks {
+  editable: string;
+  readOnly: string;
+  sync: string;
+}
+
+/**
+ * Parse a pasted forwarded URL and rebuild the editable / read-only / sync
+ * links from it. Returns null if the URL isn't a recognisable tunnel host.
+ */
+export function deriveShareLinks(pasted: string): ShareLinks | null {
+  const trimmed = pasted.trim();
+  if (!trimmed) return null;
+
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+  } catch {
+    return null;
+  }
+
+  // Hostname looks like `<id>-<port>.<region>.devtunnels.ms`.
+  const match = url.hostname.match(/^(.*)-(\d+)\.(.+)$/);
+  if (!match) return null;
+
+  const [, id, , rest] = match;
+  const at = (port: number) => `${url.protocol}//${id}-${port}.${rest}`;
+
+  return {
+    editable: at(EDITOR_PORT),
+    readOnly: `${at(ROOM_PORT)}/read`,
+    sync: at(ROOM_PORT),
+  };
+}
+
+/** The specific link a given mode tells the host to send. */
+export function linkForMode(
+  mode: CollabMode["id"],
+  links: ShareLinks
+): string {
+  if (mode === "edit-browser") return links.editable;
+  if (mode === "read-only") return links.readOnly;
+  return links.sync;
+}

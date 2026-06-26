@@ -18,7 +18,7 @@ import {
 import { onPresenceChange, type Collaborator } from "../app/presence";
 import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { navigate } from "../app/router";
-import { buildTopbar, breadcrumbEl } from "../ui/chrome";
+import { buildTopbar, breadcrumbEl, buildNavRail } from "../ui/chrome";
 import { el, avatarEl } from "../ui/widgets";
 
 type SidebarTab = "outline" | "people" | "activity";
@@ -29,6 +29,8 @@ export function renderWorkspace(root: HTMLElement): () => void {
   const cleanups: Array<() => void> = [];
 
   const shell = el("div", "shell fade-in");
+
+  const rail = buildNavRail("editor");
 
   const mainCol = el("div", "main-col");
   const topbar = buildTopbar({
@@ -72,6 +74,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
     const b = el("button", "sidebar-tab", icon(t.ic, 18));
     b.dataset.tab = t.key;
     b.title = t.tip;
+    b.setAttribute("aria-label", t.tip);
     b.addEventListener("click", () => mountTab(t.key));
     tabs.appendChild(b);
   });
@@ -92,7 +95,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
     : `<span class="chip">${icon("globe", 12)} live room</span>`;
   const titleSeg = el("span", "seg");
   titleSeg.style.cssText = "font-weight:600;color:var(--text)";
-  titleSeg.textContent = `${doc.emoji} ${doc.title}`;
+  titleSeg.textContent = doc.title;
   const stats = el("span", "seg");
   stats.id = "tb-stats";
   stats.style.marginLeft = "auto";
@@ -114,7 +117,7 @@ export function renderWorkspace(root: HTMLElement): () => void {
 
   editorShell.append(sidebar, editorMain);
   mainCol.append(topbar.el, editorShell);
-  shell.append(mainCol);
+  shell.append(rail, mainCol);
   root.appendChild(shell);
 
   // --- Bind the REAL editor + live preview ---------------------------------

@@ -33,7 +33,7 @@ export function renderLanding(root: HTMLElement): () => void {
             <span class="lb-logo">${icon("logo", 21)}</span>
             <span>Collaborative Markdown</span>
           </div>
-          <button class="btn-icon" id="land-theme" title="Toggle theme">${icon(
+          <button class="btn-icon" id="land-theme" title="Toggle theme" aria-label="Toggle light or dark theme">${icon(
             getTheme() === "dark" ? "sun" : "moon",
             20
           )}</button>

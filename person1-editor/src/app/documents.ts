@@ -75,7 +75,7 @@ const SLUG_BASE = "doc";
 
 // Create a brand-new Workspace document: a fresh CRDT room (browser/room only,
 // not file-backed). Metadata is cached locally and published to the registry.
-export function createDocument(title: string, emoji: string): DocMeta {
+export function createDocument(title: string, emoji = ""): DocMeta {
   const clean = title.trim() || "Untitled document";
   const slug =
     clean

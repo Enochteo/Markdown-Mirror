@@ -17,17 +17,17 @@ import { onActivity, relativeTime, type ActivityEvent } from "../app/activity";
 import { getIdentity } from "../app/identity";
 import { navigate, openRoom, openDefaultRoom } from "../app/router";
 import { onRegistryChange } from "../app/registry";
-import { buildTopbar, breadcrumbEl } from "../ui/chrome";
+import { buildTopbar, breadcrumbEl, buildNavRail } from "../ui/chrome";
 import { openShareDialog } from "../ui/dialogs";
 import { el, avatarEl, openModal, toast } from "../ui/widgets";
-
-const DOC_EMOJIS = ["📄", "📝", "📋", "🗒️", "📓", "🧭", "✅", "💡"];
 
 export function renderDashboard(root: HTMLElement): () => void {
   const id = getIdentity();
   const firstName = id ? id.name.split(/\s+/)[0] : "there";
 
   const shell = el("div", "shell fade-in");
+
+  const rail = buildNavRail("dashboard");
 
   const mainCol = el("div", "main-col");
   const topbar = buildTopbar({ breadcrumb: breadcrumbEl(APP_NAME) });
@@ -37,7 +37,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   canvas.appendChild(page);
 
   mainCol.append(topbar.el, canvas);
-  shell.append(mainCol);
+  shell.append(rail, mainCol);
   root.appendChild(shell);
 
   // --- Hero ----------------------------------------------------------------
@@ -45,7 +45,7 @@ export function renderDashboard(root: HTMLElement): () => void {
   const hero = el("div", "ws-hero");
   hero.innerHTML = `
     <span class="ws-eyebrow">${icon("disk", 14)} Live document</span>
-    <h1>Welcome back, ${escapeHtml(firstName)} 👋</h1>
+    <h1>Welcome back, ${escapeHtml(firstName)}</h1>
     <div class="ws-sub">This is <b>${escapeHtml(DOC_NAME)}</b>, a live collaborative Markdown
       document. It stays a real file on disk, so Obsidian, VS Code, and AI agents
       edit it right alongside you.</div>
@@ -130,6 +130,10 @@ export function renderDashboard(root: HTMLElement): () => void {
   feedCard.appendChild(feedList);
   right.appendChild(feedCard);
 
+  // Show shimmer placeholders until the first live snapshot replaces them.
+  skeletonRows(peopleList, 3);
+  skeletonRows(feedList, 4);
+
   grid.appendChild(right);
 
   // --- Render the spec.md document card ------------------------------------
@@ -188,7 +192,7 @@ function docCard(
     : "Live room · not on disk";
   card.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
-      <span class="doc-emoji">${doc.emoji}</span>
+      <span class="doc-emoji">${icon("docs", 20)}</span>
       ${fileBadge}
     </div>
     <div class="doc-title">${escapeHtml(doc.title)}</div>
@@ -266,8 +270,22 @@ function stripActor(text: string, actor: string): string {
   return text.startsWith(actor + " ") ? text.slice(actor.length + 1) : text;
 }
 
+function skeletonRows(container: HTMLElement, count: number): void {
+  for (let i = 0; i < count; i++) {
+    const row = el("div", "skeleton-row");
+    row.setAttribute("aria-hidden", "true");
+    row.innerHTML = `
+      <span class="skeleton skeleton-avatar"></span>
+      <span class="skeleton-lines">
+        <span class="skeleton skeleton-line"></span>
+        <span class="skeleton skeleton-line short"></span>
+      </span>
+    `;
+    container.appendChild(row);
+  }
+}
+
 function openNewDocDialog(): void {
-  let chosenEmoji = DOC_EMOJIS[0];
   const content = el("div");
   content.innerHTML = `
     <h3>New workspace document</h3>
@@ -278,21 +296,7 @@ function openNewDocDialog(): void {
       <label class="field-label" for="doc-title">Title</label>
       <input id="doc-title" class="text-input" maxlength="48" placeholder="e.g. Launch plan" autocomplete="off" />
     </div>
-    <div class="form-block">
-      <span class="field-label">Icon</span>
-      <div class="emoji-row" id="doc-emojis"></div>
-    </div>
   `;
-  const emojiRow = content.querySelector<HTMLDivElement>("#doc-emojis")!;
-  DOC_EMOJIS.forEach((emoji, i) => {
-    const e = el("button", "emoji-pick" + (i === 0 ? " sel" : ""), emoji);
-    e.addEventListener("click", () => {
-      chosenEmoji = emoji;
-      emojiRow.querySelectorAll(".emoji-pick").forEach((n) => n.classList.remove("sel"));
-      e.classList.add("sel");
-    });
-    emojiRow.appendChild(e);
-  });
 
   const actions = el("div", "modal-actions");
   const cancel = el("button", "btn", "Cancel");
@@ -313,7 +317,7 @@ function openNewDocDialog(): void {
       input.style.borderColor = "var(--danger)";
       return;
     }
-    const doc = createDocument(title, chosenEmoji);
+    const doc = createDocument(title);
     toast("Document created — opening…");
     close();
     openRoom(doc.room, "editor");

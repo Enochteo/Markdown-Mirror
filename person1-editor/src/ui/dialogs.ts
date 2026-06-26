@@ -10,21 +10,60 @@ import {
   COLLAB_MODES,
   OPEN_PORTS_STEP,
   SHARE_WARNING,
+  deriveShareLinks,
+  linkForMode,
   type CollabMode,
+  type ShareLinks,
 } from "../app/collaborate";
-import { el, openModal } from "./widgets";
+import { el, openModal, toast } from "./widgets";
 
-// One example of the link to send / paste, shown with <> placeholders.
-function exampleRow(example: string): HTMLElement {
-  const row = el("div", "collab-example");
-  row.innerHTML = `<span class="ce-label">Example</span>`;
-  const code = el("code", "", example);
-  row.appendChild(code);
+// The "link to send" row for one mode. Shows a placeholder example until the
+// host pastes a forwarded link, then the real link plus a one-click copy.
+function linkRow(mode: CollabMode): HTMLElement {
+  const row = el("div", "collab-link");
+  row.dataset.mode = mode.id;
+  row.innerHTML = `
+    <span class="cl-label">Link to send</span>
+    <code class="cl-url is-placeholder">${mode.example}</code>
+    <button class="btn btn-icon cl-copy" type="button" title="Copy link"
+      aria-label="Copy link" disabled>${icon("copy", 16)}</button>
+  `;
+  const btn = row.querySelector<HTMLButtonElement>(".cl-copy")!;
+  btn.addEventListener("click", () => {
+    const url = row.dataset.url;
+    if (!url) return;
+    void navigator.clipboard?.writeText(url);
+    btn.innerHTML = icon("check", 16);
+    toast("Link copied");
+    window.setTimeout(() => (btn.innerHTML = icon("copy", 16)), 1400);
+  });
   return row;
 }
 
+// Push derived links (or reset to placeholders) into every link row in scope.
+function applyLinks(scope: HTMLElement, links: ShareLinks | null): void {
+  scope.querySelectorAll<HTMLElement>(".collab-link").forEach((row) => {
+    const id = row.dataset.mode as CollabMode["id"];
+    const code = row.querySelector<HTMLElement>(".cl-url")!;
+    const btn = row.querySelector<HTMLButtonElement>(".cl-copy")!;
+    const mode = COLLAB_MODES.find((m) => m.id === id)!;
+    if (links) {
+      const url = linkForMode(id, links);
+      row.dataset.url = url;
+      code.textContent = url;
+      code.classList.remove("is-placeholder");
+      btn.disabled = false;
+    } else {
+      delete row.dataset.url;
+      code.textContent = mode.example;
+      code.classList.add("is-placeholder");
+      btn.disabled = true;
+    }
+  });
+}
+
 // Render one collaboration mode as a flat section: header (icon + title +
-// summary), numbered steps, and an example link.
+// summary), numbered steps, and the link to send.
 function modeSection(mode: CollabMode): HTMLElement {
   const sec = el("div", "collab-section");
 
@@ -46,7 +85,7 @@ function modeSection(mode: CollabMode): HTMLElement {
   });
   sec.appendChild(ol);
 
-  sec.appendChild(exampleRow(mode.example));
+  sec.appendChild(linkRow(mode));
   return sec;
 }
 
@@ -62,6 +101,20 @@ export function openShareDialog(focus?: CollabMode["id"]): void {
   const warn = el("div", "share-warning");
   warn.innerHTML = `${icon("bell", 16)}<span>${SHARE_WARNING}</span>`;
   content.appendChild(warn);
+
+  // Paste a forwarded link once; we rebuild the link to send for every mode.
+  const paste = el("div", "share-paste");
+  paste.innerHTML = `
+    <label class="field-label" for="fwd-url">Your forwarded link</label>
+    <input id="fwd-url" class="text-input" type="url" autocomplete="off"
+      spellcheck="false" inputmode="url"
+      placeholder="https://your-id-5173.region.devtunnels.ms" />
+    <p class="share-paste-hint">${icon(
+      "link",
+      14
+    )}<span>Paste any forwarded VS Code link and we'll build the exact links to send below \u2014 ready to copy.</span></p>
+  `;
+  content.appendChild(paste);
 
   // The two browser-link modes share one "open the Ports view" instruction.
   const linkModes = COLLAB_MODES.filter((m) => m.id !== "local-file");
@@ -87,6 +140,12 @@ export function openShareDialog(focus?: CollabMode["id"]): void {
 
   const close = openModal(content, { wide: true });
   done.addEventListener("click", close);
+
+  // Live-build the links to send as the host types/pastes their forwarded URL.
+  const input = paste.querySelector<HTMLInputElement>("#fwd-url")!;
+  const refresh = () => applyLinks(content, deriveShareLinks(input.value));
+  input.addEventListener("input", refresh);
+  refresh();
 
   // If opened from a specific home mode, scroll it into view and highlight it.
   if (focusId) {
